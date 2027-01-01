@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChamberBook</string>
+    <string name="unofficial_banner">Unofficial app. Confirm dates with the court.</string>
+    <string name="unofficial_banner_ur">غیر سرکاری ایپ — تاریخوں کی تصدیق عدالت سے کریں۔</string>
+    <string name="notification_channel_name">Hearing Reminders</string>
+    <string name="notification_channel_desc">Daily court hearing summary alerts for saved cases.</string>
+</resources>

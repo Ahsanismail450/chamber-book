@@ -1,0 +1,6 @@
+{
+  "name": "ChamberBook",
+  "description": "Offline-first Punjab district court case diary and hearing tracker for lawyers, with English and Urdu support, captcha-verified court sync, reminders, clash warnings, and shareable client cards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

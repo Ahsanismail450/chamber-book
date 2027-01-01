@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<!-- Meta, title, CSS, favicons, etc. -->
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Online Cause List | District Judiciary Punjab</title>
+<meta name="description" content="Online Case Management System | District Judiciary Punjab">
+<meta name="keywords" content="case management system, session court, distrit and session court, district and session judge, district judiciary, courts, cases, case search, cause list, online cause list, judiciary, judges, justice, civil court, district courts, model town courts, cantt court, session court lahore">
+
+<link rel="SHORTCUT ICON" href="https://dsj.punjab.gov.pk/images/icon.gif">
+<link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,400i,500,700&display=swap" rel="stylesheet">
+<link media="all" type="text/css" rel="stylesheet" href="https://dsj.punjab.gov.pk/css/plugins/bootstrap/dist/css/bootstrap.css"><link media="all" type="text/css" rel="stylesheet" href="https://dsj.punjab.gov.pk/css/plugins/font-awesome/css/font-awesome.min.css"><link media="all" type="text/css" rel="stylesheet" href="https://dsj.punjab.gov.pk/css/plugins/font-awesome/css/all.min.css"><link media="all" type="text/css" rel="stylesheet" href="https://dsj.punjab.gov.pk/css/plugins/nprogress/nprogress.css"><link media="all" type="text/css" rel="stylesheet" href="https://dsj.punjab.gov.pk/css/style_master.css">    <link href="css/plugins/font-awesome/css/font-awesome.min.css" rel="stylesheet">
+  </head>
+  <body>
+   	<header>
+	
+<div class="container">
+    
+  <div class="col-md-6" style="padding-bottom: 20px;">
+      <a href="https://dsj.punjab.gov.pk">
+      <div class="logo"><img src="https://dsj.punjab.gov.pk/images/logo_home.png"></div></a>
+      <h2>Case Management System <span>District Judiciary, Punjab</span></h2>
+    
+  </div>
+  
+  <div class="col-md-6">
+      <nav class="navbar navbar-default">
+        <div class="container-fluid">
+         
+            <button type="button" class="navbar-toggle pull-left" data-toggle="collapse" data-target="#myNavbar">
+              <span class="icon-bar"></span>
+              <span class="icon-bar"></span>
+              <span class="icon-bar"></span>                        
+            </button>
+          
+          <div class="collapse navbar-collapse" id="myNavbar">
+            <ul class="nav navbar-nav navbar-right">
+              <li class=""><a href="https://dsj.punjab.gov.pk">Home</a></li>
+               <li class=""><a href="https://dsj.punjab.gov.pk/resources">Resources</a></li>
+            <!--  <li class=""><a href="https://dsj.punjab.gov.pk/aboutus">About Us</a></li>
+              <li class=""><a href="https://dsj.punjab.gov.pk/contactus">Contact Us</a></li>-->
+                              <li><a href="https://dsj.punjab.gov.pk/login">Manage</a></li>
+                            
+            </ul>
+          </div>
+
+        </div>
+      </nav>
+	</div>
+    
+</div>
+</header>
+
+  
+    <section class="banner no-print">
+    <div class="container">
+        Justice is a concept of moral <br>rightness based on ethics <br>and rationality.
+    </div>
+</section>  
+      
+    
+<div class="container">
+<div class="content-wrapper">
+      
+
+  <div class="row">
+
+
+         
+
+                        <div class="cpadding">
+            <table class="table table-striped table-bordered">
+              <thead>
+                <tr>
+                  <th colspan="9" style="border-top:1px solid white !important; border-left:1px solid white !important; border-right:1px solid white !important;">
+                    <div class="urdu-font-18 text-text-right" >سیشن کورٹ, راولپنڈی</div>
+                    <div class="row">
+                      <h3 class="text-center" style="margin-top: 0;"> 
+                                                  <div class="urdu-font-28 text-center"> جناب سید اصغر علی صاحب <small>ڈسٹرکٹ‌اینڈ‌سیشن‌جج راولپنڈی</small></div>
+                         
+                      </h3>
+                    </div>
+                    <div class="row">  
+                      <h4 class="text-center" style="padding: 0; margin: 0;">
+                        <spam class="urdu-font-20 text-center">فہرست مقدمات مورخہ</spam> 
+                        <span id="page_title_date">2026-12-22</span>
+                        <strong>
+                        <spam class="urdu-font-20 text-center">بروز
+                           منگل
+                                                    </spam>
+                          </strong>
+
+                      </h4>
+                    </div>
+
+
+                  </th>
+                </tr>  
+                <tr>
+                  <th class="urdu-font-14 text-right">آئندہ کاروائی</th>
+                  <th class="urdu-font-14 text-center">آئندہ تاریخ پیشی</th>
+                  <th class="urdu-font-14 text-right">آمروزہ کاروائی</th>
+                  <th class="urdu-font-16 text-right">عنوان</th>
+                  <th class="urdu-font-16 text-right">بجرم</th>
+                  <th class="urdu-font-14 text-right">مقدمہ نمبروسال وپولیس اسٹیشن</th>
+                  <th class="urdu-font-16 text-center">مرجوعہ تاریخ</th>
+                  <th class="urdu-font-16 text-center">کیس نمبر</th>
+                  <th class="urdu-font-16 text-right">نمبرشمار</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                                                  	                                                                                
+                                                    
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130650680">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130650680">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  احمد علی
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            302/34/109 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            249/2026
+                            <div class="urdu-font-16">
+                              چونترہ
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                14.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/02d43dc868187807830a6f4b928f"> 319136026</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">1</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130680233">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130680233">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            نو‌ٹس  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  محمد غفران
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            302/34 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            965/2026
+                            <div class="urdu-font-16">
+                              نصیر آباد
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                16.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/f8ead1bccb1877547470ce6c8169"> 318605126</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">2</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130404750">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130404750">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  زرشاد
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9-1(3)b 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            949/2026
+                            <div class="urdu-font-16">
+                              گوجر خان
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                19.11.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/987d39d1d018531774f5125a4d3f"> 294235126</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">3</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130484363">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130484363">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  حمزہ علی
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1)3c 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            948/2026
+                            <div class="urdu-font-16">
+                              گوجر خان
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                21.11.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/f39b1630a918549214ba9e462553"> 295979126</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">4</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130484560">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130484560">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  مہوش بی بی
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1)3c 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            1005/2026
+                            <div class="urdu-font-16">
+                              گوجر خان
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                04.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/6dec6b69a7186706969cd1fbc1be"> 308127326</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">5</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130780197">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130780197">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  ثاقب شاہد
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1) 3B CNSA 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            1169/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/23640213ce1878608688b4b38acf"> 319666326</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">6</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130545571">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130545571">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  عرفات رؤف
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1)3c 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            435/2026
+                            <div class="urdu-font-16">
+                              جاتلی
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                16.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/1d31d809ac18786509a1120fe8b6"> 319708626</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">7</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130677427">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130677427">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  زویا رمضان
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            22 Anti-Rape Act 2021 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            406/2026
+                            <div class="urdu-font-16">
+                              گنجمنڈی
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/45bcb19ecd1878977613876f34d2"> 320035326</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">8</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130483968">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130483968">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  تیمور فیصل وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            371A-371B 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            993/2026
+                            <div class="urdu-font-16">
+                              گوجر خان
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                03.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/d060b82fff186661707125c25be5"> 307674726</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">9</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130675618">
+                             
+                                                          نو‌ٹس
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130675618">
+                                          
+                                06.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  ناصر محمود
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            462-J 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            351/2026
+                            <div class="urdu-font-16">
+                              ائیر پورٹ
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/22349719ed18788789c939f0cee0"> 319936626</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">10</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130650675">
+                             
+                                                          نو‌ٹس
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130650675">
+                                          
+                                04.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            محمد عثمان  بنام  سرکار
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            462-i 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            121/2026
+                            <div class="urdu-font-16">
+                              چونترہ
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                14.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/cdbb22ab8e1878084914e6ad1396"> 319142626</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">11</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130509966">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130509966">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  محمد ضمیر
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            376-292 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            714/2026
+                            <div class="urdu-font-16">
+                              گوجر خان
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                09.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/aaac76b0ea18717742e006a81a31"> 312831926</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">12</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130674830">
+                             
+                                                          نو‌ٹس
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130674830">
+                                          
+                                05.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  احسان اللہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            462-J 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            1294/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/cba961e7d318788813dd61605cd4"> 319939026</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">13</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                        
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>متفرق سول</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129679840">
+                             
+                                                          براۓبحث
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129679840">
+                                          
+                                15.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            طلبی ریکارڈ  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            شفیق الرحمان  بنام  محمد ایوب وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                03.11.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/190af86668183839818c9dabf34a"> 279455826</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">14</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129677759">
+                             
+                                                          نو‌ٹس
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129677759">
+                                          
+                                15.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            نو‌ٹس  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            رحمانہ بی بی  بنام  محرم جمیل
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                14.10.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/bfa36a0a0c18177924541e1084fe"> 258850126</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">15</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                        
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>درخواست ہائے یکجائی سول</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129706149">
+                             
+                                                                                          فیصلہ‌شد
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129706149">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            اشتہار  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            پرویز آصف حیات  بنام  خرم حیات وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                11.11.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/e2a6b70061184417939884583b73"> 285237026</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">16</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129677917">
+                             
+                                                          بحث یکطرفہ
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129677917">
+                                          
+                                24.12.2026
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            اشتہار  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            ندیم احمد وغیرہ  بنام  محمد اریج محبوب وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                26.11.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/67c51ea44e186013171a67bde637"> 301189426</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">17</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130665601">
+                             
+                                                          براۓبحث
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130665601">
+                                          
+                                09.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓبحث  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            مہوش  بنام  شیخ محمد سلیمان وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                20.10.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/f354db9a3a18235580d4f994be5b"> 264615726</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">18</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130325199">
+                             
+                                                          براۓبحث
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130325199">
+                                          
+                                07.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓبحث  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            عائشہ عامر  بنام  محمد ثاقب نظام وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.11.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/948ef5da3418511229854a210d3c"> 292180626</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">19</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                        
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>درخواست ہائے منتقلی سول</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129973487">
+                             
+                                                                                          فیصلہ‌شد
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129973487">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            نو‌ٹس  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سارہ لطیف  بنام  محمد عثمان
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                10.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/78cbf40c0a18729458ae1f4bb78a"> 314003526</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">20</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129973937">
+                             
+                                                                                          فیصلہ‌شد
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129973937">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            نو‌ٹس  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سارہ لطیف  بنام  محمد عثمان
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                10.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/c927f8a952187295153f8832e419"> 314009226</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">21</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129678346">
+                             
+                                                                                          فیصلہ‌شد
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129678346">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓبحث  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            شاہد شفیع مغل  بنام  شہزاد شفیع مغل وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                22.09.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/9fdfcd367d17948087177617ef4b"> 235866426</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">22</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                        
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>مقدمات بابت وقف</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129414631">
+                             
+                                                          جرح‌بر‌گواہان
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129414631">
+                                          
+                                13.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            جرح‌بر‌گواہان  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            محمد اسلم  بنام  چیف ایڈمنسٹریٹر اوقاف
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                16.04.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/7ef3f4bea2165587724344d7051d"> 96934926</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">23</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                        
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>اپیل فیملی</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129288742">
+                             
+                                                          نو‌ٹس
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129288742">
+                                          
+                                22.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            نو‌ٹس  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            کنول شہزادی  بنام  عثمان اقبال
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                01.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/e7cdbbf4091864449565b19aa11b"> 305507226</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">24</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129289077">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129289077">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            نو‌ٹس  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            رخسانہ تبسم  بنام  صاحب شاہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                01.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/b5902372dd18644572faba85d311"> 305514926</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">25</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129313973">
+                             
+                                                          براۓبحث
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129313973">
+                                          
+                                16.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓبحث  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            طیبہ بٹ  بنام  ارسلان وحید
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                12.10.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/10a375517e18155118bd63cb469d"> 256569526</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">26</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130804652">
+                             
+                                                          براۓبحث
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130804652">
+                                          
+                                26.12.2026
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓبحث  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            مصباح افتخار  بنام  زبیر اعجاز
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                14.10.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/d8bb7601101817810674167e397d"> 258868326</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">27</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129313992">
+                             
+                                                          براۓبحث
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129313992">
+                                          
+                                15.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓبحث  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            فوزیہ ناز  بنام  شاہد افضل
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                20.10.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/2f952f75c818238896bb7d473d85"> 264947326</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">28</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129314016">
+                             
+                                                                                          فیصلہ‌شد
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129314016">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            ابتدائی‌بحث  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            شاہد افضل  بنام  فوزیہ ناز
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                03.11.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/8d946bf887183888186a05690e7d"> 279939526</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">29</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                        
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>سیشن کیس (قتل)</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130671751">
+                             
+                                                          مزید‌کاروائی‌براۓ‌منا‌سب‌حکم
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130671751">
+                                          
+                                07.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            نو‌ٹس  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  ممریز عباسی
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            302/ 363 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            697/2026
+                            <div class="urdu-font-16">
+                              پیر ودھائی
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/a7fbf3290318799444f3f3d5cdf1"> 321002126</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">30</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130208393">
+                             
+                                                          وارنٹ‌ضمانتی
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130208393">
+                                          
+                                09.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓشہادت  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  شاف علی
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            302/34 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            683/2025
+                            <div class="urdu-font-16">
+                              وارث خان
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                15.12.2025
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/10d6b6737515486156ad98255990"> 374706325</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">31</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                        
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>منشیات مقدمات</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129779672">
+                             
+                                                          طلبی‌گواہان
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129779672">
+                                          
+                                13.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            طلبی‌گواہان  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  محمد جمیل
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9(1) 3D 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            30/2026
+                            <div class="urdu-font-16">
+                              دھمیال
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                29.04.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/ba92863f38166683797ee5056054"> 107895626</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">32</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130712047">
+                             
+                                                          بیان‌ملزم‌زیر‌دفعہ‌342
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130712047">
+                                          
+                                06.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            بیان‌ملزم‌زیر‌دفعہ‌342  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  عمر فاروق
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9(1)6B 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            551/2025
+                            <div class="urdu-font-16">
+                              ویسٹریج
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                12.01.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/47735025cc15683491bf838c0f75"> 9406826</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">33</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                        
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>دیگر مقدمات</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_129972821">
+                             
+                                                          براۓشہادت
+                                                      </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_129972821">
+                                          
+                                06.01.2027
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓ‌عاٰئد‌کر‌نے‌فرد‌جرم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  سفیان خان
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            462-J 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            550/2026
+                            <div class="urdu-font-16">
+                              پیر ودھائی
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                02.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/75c2107e8118717024ad2a64875d"> 312760126</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">34</td>
+                      </tr>
+                      
+                                        
+                                                                                                  
+                                                                                                            
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130491690">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130491690">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓشہادت  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            احسن بشیر  بنام  ایم اے رزاق وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                09.09.2024
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/9c8d94ef4a102917772be6678b08"> 243293824</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">35</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130420839">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130420839">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓبحث  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            محمد وحید  بنام  زوہیب حسن وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                29.07.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/694b650661175468314217153c9d"> 195740826</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">36</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_131012585">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_131012585">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            نصرت آراء وغیرہ  بنام  محمد بشیر وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.03.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/16cb7acb6916302980880f5ab6df"> 71355726</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">37</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130033959">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130033959">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            مقصود احمد  بنام  خالد لطیف وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                01.09.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/f22006ae551767093713cf72c7ee"> 208151426</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">38</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                                                    <tr>
+                                <td style="padding-top: 30px;" class="urdu-font-18" colspan="9">
+                                    <div class="row">  
+                                        <h4 class="text-center" style="padding: 0; margin: 0;">
+                                        <spam class="urdu-font-20 text-center">فہرست مقدمات  (سول)  مورخہ</spam> 
+                                        <span id="page_title_date">2026-12-22</span>
+                                        <strong>
+                                        <spam class="urdu-font-20 text-center">بروز
+                                             منگل
+                                                                                  </spam>
+                                      </strong>
+                                    
+                                        </h4>
+                                    </div>
+                                </td>
+                            </tr>
+                                                    
+                        <tr>
+                          <td style="padding-top: 30px;" class="urdu-font-18" colspan="9"><strong>دعوی دیوانی</strong></td>
+                        </tr>
+
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130802780">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130802780">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓحاضری  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            قاسم منظور  بنام  محمد ارشاد قریشی
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                18.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/29b45bf2c518818923f55f91c565"> 322950026</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">39</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130803088">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130803088">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓحاضری  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            ریاض احمد وغیرہ  بنام  محمد تاج وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                21.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/ec217d7701188189646070b1cd11"> 322954126</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">40</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130890069">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130890069">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓحاضری  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            زراعت بی بی وغیرہ  بنام  ولی محمد
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                21.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/80ce64323f188267736b1d99bdec"> 323735026</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">41</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130893038">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130893038">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            براۓحاضری  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            کرامت حسین وغیرہ  بنام  محمد رزاق وغیرہ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                             
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            
+                            <div class="urdu-font-16">
+                              
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                22.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/4c53ad689818827216c821a3915f"> 323779326</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">42</td>
+                      </tr>
+                      
+                                        
+                                                                                                  
+                                                                                                            
+                        
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130650671">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130650671">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  راسب محمود
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            302/324/148/149/109/337Fi/337Fiii/337Fv/337Lii 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            96/2026
+                            <div class="urdu-font-16">
+                              چونترہ
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                14.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/d2c32d1cb81878266051f911fef1"> 319323726</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">43</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130779801">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130779801">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  عمر فاروق
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1) 3C CNSA 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            31/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/b32f4d245a18785951f53135cdc5"> 319652826</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">44</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130779859">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130779859">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  محمد مدثر
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1) 3B CNSA 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            32/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/ac0c78791118785967ac8db6e391"> 319654426</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">45</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130779921">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130779921">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  عبدالمعیز بٹ
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1) 3B CNSA 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            40/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/aa98667b73187859857409fee20a"> 319656226</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">46</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130779989">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130779989">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  محمد صدام عباسی
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1) 3B CNSA 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            547/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/d27df22e07187860057bfc66823a"> 319658226</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">47</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130780049">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130780049">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  راشد محمود
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1) 3B CNSA 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            1006/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/4f7e77cc8018786020770c4b385d"> 319659726</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">48</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130780107">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130780107">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  جیشوا  ایلکزنڈر
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1) 3B CNSA 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            1139/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/eb176bdebe18786058016682879a"> 319663526</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">49</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130780143">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130780143">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  عمران علی
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9 (1) 3B CNSA 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            1165/2026
+                            <div class="urdu-font-16">
+                              نیو ٹاوْن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                17.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/15c67e14d5187860721611d777dc"> 319664926</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">50</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130650664">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130650664">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  خالد محمود
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9(1)3c 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            49/2026
+                            <div class="urdu-font-16">
+                              نارکوٹکس کنٹرول سٹیشن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                15.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/9e164f78f1187807120758a81222"> 319128926</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">51</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130650656">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130650656">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  ناصر محمود
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9(1)3c 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            43/2026
+                            <div class="urdu-font-16">
+                              نارکوٹکس کنٹرول سٹیشن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                15.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/449bea73eb18780913cb7745a3bb"> 319149026</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">52</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130650651">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130650651">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  الیاس خان
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9(1)3c/ 13(2)a 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            42/2026
+                            <div class="urdu-font-16">
+                              نارکوٹکس کنٹرول سٹیشن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                15.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/513021cb221878098308f0493683"> 319156026</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">53</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130650646">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130650646">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  امان خان
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9(1)3c/9(1)5(C) PCNSA2025 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            38/2026
+                            <div class="urdu-font-16">
+                              نارکوٹکس کنٹرول سٹیشن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                15.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/969a20a1b9187810425f9c74f3ec"> 319161926</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">54</td>
+                      </tr>
+                      
+                                        
+                                          
+                      
+                      <tr>
+                         <td class="urdu-font-16" style="width: 10%; word-break: break-word;" id="cp_next_hearing_130650640">
+                             
+                                                                                          ٹرانسفر
+                                                                                    </td>
+                          <td class="text-center font-12" style="width: 10%;" id="cp_nextdate_130650640">
+                                                        </td>
+
+                          <td class="urdu-font-14" style="width: 15%; word-break: break-word;">
+                            مزید‌کاروائی‌براۓ‌منا‌سب‌حکم  
+                          </td>
+
+                          <td class="urdu-font-16" style="width:28%; word-break: break-word;">
+                            سرکار  بنام  ذوالقرنین حیدر
+                          </td>
+                         
+                          <td class="text-right font-12" style="width: 15%; word-break: break-all;">
+                            9(1)3c/9(2)4 PCNSA2025 
+                          </td>
+
+                          <td class="text-right font-12" style="width: 12%">
+                            34/2026
+                            <div class="urdu-font-16">
+                              نارکوٹکس کنٹرول سٹیشن
+                            </div>
+                          </td>
+                          
+	                       <td class="text-center font-12" style="width: 10%;">
+                                15.12.2026
+                            </td>
+
+                          <td class="text-center font-12">
+                          	                           <a href="https://dsj.punjab.gov.pk/casedetail/d7b31d0fc818781120a1cf629055"> 319169726</a>
+                          </td>
+                          <td class="text-center font-12" style="width: 4%;">55</td>
+                      </tr>
+                      
+                                        
+                                                </tbody>
+            </table>
+          </div>
+        
+
+      
+            
+              
+
+
+    </div>
+</div>
+</div>
+
+  
+	<footer>
+	&copy; 2027 All Rights Reserved. A collabaration of PITB and D&SJ Lahore
+</footer>    <script src="https://dsj.punjab.gov.pk/js/plugins/jquery/jquery.3.7.1.min.js"></script><script src="https://dsj.punjab.gov.pk/css/plugins/bootstrap/dist/js/bootstrap.js"></script>      </body>
+</html>
