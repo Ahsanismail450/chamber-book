@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Notifications
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -60,10 +62,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.CourtDate
+import com.example.core.CourtTaxonomy
 import com.example.core.rememberDebouncedClick
 import com.example.data.CaseWithDetails
 import com.example.data.SettingsEntity
 import com.example.share.CardTheme
+import com.example.share.MessageLanguage
 import com.example.ui.components.AlertsBottomSheet
 import com.example.ui.components.ClashWarningBanner
 import com.example.ui.components.DiaryCard
@@ -101,15 +105,19 @@ fun HomeScreen(
     onCancelRefresh: () -> Unit,
     onToggleLanguage: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenVisitingCard: () -> Unit,
     onOpenCauseList: () -> Unit,
     onOpenCase: (Long) -> Unit,
     onAddCaseClick: () -> Unit,
-    onShareImage: (CaseWithDetails, CardTheme) -> Unit,
-    onShareText: (CaseWithDetails) -> Unit,
+    onLoadSampleCases: () -> Unit,
+    onClearSampleCases: () -> Unit,
+    onShareImage: (CaseWithDetails, CardTheme, MessageLanguage) -> Unit,
+    onShareText: (CaseWithDetails, MessageLanguage) -> Unit,
     onSendTestPush: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val wc = WakeelColors
+    val context = LocalContext.current
     val isUrdu = settings.language == "ur"
     val todayIso = remember { CourtDate.todayIso() }
     var showFilterSheet by remember { mutableStateOf(false) }
@@ -118,11 +126,18 @@ fun HomeScreen(
 
     val safeRefreshAll = rememberDebouncedClick(windowMs = 700L, onClick = onRefreshAll)
     val safeOpenSettings = rememberDebouncedClick(onClick = onOpenSettings)
+    val safeOpenVisitingCard = rememberDebouncedClick(onClick = onOpenVisitingCard)
     val safeOpenCauseList = rememberDebouncedClick(onClick = onOpenCauseList)
     val safeToggleLanguage = rememberDebouncedClick(windowMs = 300L, onClick = onToggleLanguage)
 
-    val isStale = remember(summary.stats.latestCheckedAt, summary.allCases.size) {
-        summary.allCases.isNotEmpty() && CourtDate.isOlderThanHours(summary.stats.latestCheckedAt, 24)
+    val hasSampleCases = remember(summary.allCases) {
+        summary.allCases.any { it.isSample }
+    }
+    val hasOnlinePending = remember(summary.allCases) {
+        summary.allCases.any { !it.caseEntity.archived && !it.caseEntity.status.contains("disposed", true) && it.caseEntity.uuid.isNotBlank() && !it.isSample }
+    }
+    val isStale = remember(summary.stats.latestCheckedAt, hasOnlinePending) {
+        hasOnlinePending && CourtDate.isOlderThanHours(summary.stats.latestCheckedAt, 24)
     }
     val grouped = remember(summary.filteredCases, todayIso) {
         summary.filteredCases.groupBy { it.effectiveNextDate(todayIso) }
@@ -187,6 +202,12 @@ fun HomeScreen(
                                 }
                             }
                         }
+                    }
+                    IconButton(
+                        onClick = safeOpenVisitingCard,
+                        modifier = Modifier.testTag("home_visiting_card_button"),
+                    ) {
+                        Icon(Icons.Default.Badge, contentDescription = "My ChamberBook Visiting Card", tint = wc.accent)
                     }
                     IconButton(
                         onClick = safeToggleLanguage,
@@ -370,10 +391,26 @@ fun HomeScreen(
                 }
             }
 
+            if (hasSampleCases) {
+                item(key = "sample_banner", contentType = "banner") {
+                    DiaryNoticeBanner(
+                        title = if (isUrdu) "نمونہ مقدمات دکھائے جا رہے ہیں" else "Viewing sample cases",
+                        text = if (isUrdu) {
+                            "فوجداری، سول اور فیملی کی ٹائم لائن، اردو مراحل اور فلٹرز آزمائیں۔"
+                        } else {
+                            "Explore timelines, Urdu stages, CNSA/FIR search & date confidence badges."
+                        },
+                        tone = DiaryNoticeTone.INFO,
+                        actionLabel = if (isUrdu) "ہٹائیں" else "Clear samples",
+                        onAction = onClearSampleCases,
+                    )
+                }
+            }
+
             if (isStale && !refreshProgress.isRunning) {
                 item(key = "stale_banner", contentType = "banner") {
                     DiaryNoticeBanner(
-                        text = if (isUrdu) "معلومات 24 گھنٹے سے پرانی ہیں" else "Saved dates over 24h old",
+                        text = if (isUrdu) "آن لائن تاریخیں 24 گھنٹے سے پرانی ہیں — ریفریش یا تصدیق کریں" else "Saved dates over 24h old — refresh (best-effort) or verify",
                         tone = DiaryNoticeTone.WARNING,
                         actionLabel = "Refresh",
                         onAction = safeRefreshAll,
@@ -459,6 +496,61 @@ fun HomeScreen(
                 }
             }
 
+            // 1-tap Category Breakdown Pill Strip
+            if (summary.categoryCounts.size >= 1) {
+                item(key = "category_strip", contentType = "filters") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        summary.categoryCounts.forEach { (mainEn, count) ->
+                            val active = filters.mainCategory.equals(mainEn, ignoreCase = true)
+                            val parsed = CourtTaxonomy.parseCategory(mainEn)
+                            val label = if (isUrdu && parsed.mainUr.isNotBlank()) parsed.mainUr else mainEn
+                            Surface(
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clickable {
+                                        onApplyFilters(
+                                            filters.copy(
+                                                mainCategory = if (active) null else mainEn,
+                                                subCategory = null,
+                                            ),
+                                        )
+                                    },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (active) wc.activeChipBg else wc.accentSoft.copy(alpha = 0.7f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (active) wc.activeChipBorder else wc.accentBorder.copy(alpha = 0.7f),
+                                ),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (active) wc.activeChipText else wc.accentSoftText,
+                                        maxLines = 1,
+                                    )
+                                    Text(
+                                        text = count.toString(),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = if (active) wc.accent else wc.accentSoftText,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             if (filters.activeFacetCount > 0) {
                 item(key = "active_facets", contentType = "banner") {
                     Row(
@@ -474,7 +566,11 @@ fun HomeScreen(
 
             if (summary.allCases.isEmpty()) {
                 item(key = "empty_diary", contentType = "empty") {
-                    EmptyDiaryState(isUrdu = isUrdu, onAddCaseClick = onAddCaseClick)
+                    EmptyDiaryState(
+                        isUrdu = isUrdu,
+                        onAddCaseClick = onAddCaseClick,
+                        onLoadSampleCases = onLoadSampleCases,
+                    )
                 }
             } else if (summary.filteredCases.isEmpty()) {
                 item(key = "empty_filter", contentType = "empty") {
@@ -579,8 +675,11 @@ fun HomeScreen(
         ShareLawyerCardSheet(
             item = shareItem,
             lawyer = settings,
-            onShareImage = { theme -> onShareImage(shareItem, theme) },
-            onShareText = { onShareText(shareItem) },
+            onShareImage = { theme, mode -> onShareImage(shareItem, theme, mode) },
+            onShareText = { mode -> onShareText(shareItem, mode) },
+            onAddToCalendar = if (shareItem.effectiveNextDate(todayIso) != null && !shareItem.caseEntity.status.contains("disposed", true)) {
+                { CourtTaxonomy.launchCalendarInsert(context, shareItem, todayIso, settings.hearingTimeHour) }
+            } else null,
             onDismiss = { heroShareItem = null },
         )
     }

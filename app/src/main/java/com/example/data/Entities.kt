@@ -34,6 +34,9 @@ data class CaseEntity(
     val isDateAwaited: Boolean = false,
     val isManualOnly: Boolean = false,
     val lastCheckedAt: Long = 0L,
+    val verifiedAt: Long = 0L,
+    val verifiedDateIso: String = "",
+    val syncNeedsVerification: Boolean = false,
     val changedFlag: Boolean = false,
     val changeMessage: String = "",
     val causeListSerialNo: Int? = null,
@@ -134,15 +137,27 @@ data class SettingsEntity(
     val morningReminderMinute: Int = 0,
     val remind3DaysBefore: Boolean = false,
     val remind7DaysBefore: Boolean = false,
+    val remind1HourBefore: Boolean = true,
+    val hearingTimeHour: Int = 9,
     val lastBackupAt: Long = 0L,
     val notificationsPrompted: Boolean = false,
-    // Lawyer branding for attractive shareable client cards
+    // Lawyer branding for attractive shareable client cards & digital visiting card
     val lawyerName: String = "",
     val barLicenseNo: String = "",
     val chamberName: String = "",
     val lawyerPhone: String = "",
     val lawyerCity: String = "",
+    val lawyerPhotoPath: String = "",
+    val lawyerEmail: String = "",
+    val lawyerWebsite: String = "",
+    val lawyerBio: String = "",
 )
+
+enum class DateConfidence {
+    VERIFIED,
+    SYNCED,
+    NEEDS_VERIFICATION,
+}
 
 data class CaseWithDetails(
     val caseEntity: CaseEntity,
@@ -150,8 +165,15 @@ data class CaseWithDetails(
     val disposal: DisposalEntity?,
     val manualDates: List<ManualDateEntity>,
 ) {
+    val isSample: Boolean
+        get() = caseEntity.tag.equals("Sample", ignoreCase = true) && caseEntity.uuid.isBlank()
+
     /** Earliest upcoming manual date if set */
     fun latestManualDate(): ManualDateEntity? = manualDates.maxByOrNull { it.date }
+
+    /** Parsed Main/Sub category with Urdu labels */
+    fun parsedCategory(): com.example.core.ParsedCategory =
+        com.example.core.CourtTaxonomy.parseCategory(caseEntity.category)
 
     /** Effective next hearing date for Today/Calendar/Reminders (prefers online date, falls back to manual date) */
     fun effectiveNextDate(todayIso: String): String? {
@@ -166,5 +188,37 @@ data class CaseWithDetails(
         val online = caseEntity.nextDate ?: return false
         val manual = manualDates.filter { it.date >= todayIso }.minByOrNull { it.date }?.date ?: return false
         return online != manual
+    }
+
+    /** Confidence state separating lawyer-verified dates from best-effort portal syncs */
+    fun dateConfidence(todayIso: String): DateConfidence {
+        val isDisposed = caseEntity.status.contains("disposed", true)
+        val effDate = if (isDisposed) {
+            disposal?.decisionDate ?: caseEntity.nextDate ?: "DISPOSED"
+        } else {
+            effectiveNextDate(todayIso)
+        }
+        val matchesVerified = caseEntity.verifiedAt > 0L &&
+            !effDate.isNullOrBlank() &&
+            caseEntity.verifiedDateIso == effDate
+        if (matchesVerified) return DateConfidence.VERIFIED
+
+        if (caseEntity.syncNeedsVerification ||
+            hasDateConflict(todayIso) ||
+            isSample ||
+            caseEntity.uuid.isBlank() ||
+            com.example.core.CourtDate.isOlderThanHours(caseEntity.lastCheckedAt, 24)
+        ) {
+            return DateConfidence.NEEDS_VERIFICATION
+        }
+        return DateConfidence.SYNCED
+    }
+
+    /** Timestamp corresponding to the active verification/sync badge */
+    fun confidenceTimestamp(todayIso: String): Long {
+        return when (dateConfidence(todayIso)) {
+            DateConfidence.VERIFIED -> caseEntity.verifiedAt
+            else -> caseEntity.lastCheckedAt
+        }
     }
 }

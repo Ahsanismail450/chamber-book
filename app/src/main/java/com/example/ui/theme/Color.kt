@@ -2,56 +2,72 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Authoritative Judicial Navy + Warm Gold Accent + Crisp Alabaster Paper
-val JudicialNavy = Color(0xFF0C1829)
-val JudicialNavyMid = Color(0xFF152946)
-val JudicialNavySoft = Color(0xFF1F3A60)
-val JudicialNavyContainer = Color(0xFFE5ECF5)
+// ---------------------------------------------------------------------------
+// LIGHT THEME: "Alabaster Mist & Steel Sapphire"
+// Calm, glare-free daylight palette with frosted translucent-opaque glass depth
+// ---------------------------------------------------------------------------
+val JudicialNavy = Color(0xFF1F3654)          // Refined steel sapphire (softer than harsh black-navy)
+val JudicialNavyMid = Color(0xFF2B486B)       // Soft atmospheric slate-blue
+val JudicialNavySoft = Color(0xFF3A5B82)      // Muted hover/border slate
+val JudicialNavyContainer = Color(0xFFDDE6F2) // Cool mist container
 
-val ChamberGold = Color(0xFFF5B638)
-val ChamberGoldDarkMode = Color(0xFFE6AB34)
-val ChamberGoldDeep = Color(0xFFC98A12)
-val ChamberGoldSoft = Color(0xFFFFF3D1)
-val ChamberGoldBorder = Color(0xFFF1C96B)
-val ChamberGoldInk = Color(0xFF4A3100)
+val ChamberGold = Color(0xFFC99A46)           // Warm champagne brass (no harsh neon yellow)
+val ChamberGoldDarkMode = Color(0xFFD9B46B)   // Soft matte champagne for dark mode
+val ChamberGoldDeep = Color(0xFFA87A2B)
+val ChamberGoldSoft = Color(0xE8F6EBD6)       // Frosted warm champagne tint
+val ChamberGoldBorder = Color(0x99C99A46)     // Translucent brass hairline
+val ChamberGoldInk = Color(0xFF3E2C0C)        // Warm deep espresso ink
 
-val PaperBackground = Color(0xFFF4F6F9)
-val PaperSurface = Color(0xFFFFFFFF)
-val PaperSurfaceMuted = Color(0xFFECEFF4)
-val PaperOutline = Color(0xFFD8DEE8)
-val PaperOutlineSubtle = Color(0xFFE6EAF0)
+// Frosted translucent-opaque light surfaces layered over a soft atmospheric mist canvas
+val PaperBackground = Color(0xFFECF0F5)
+val PaperCanvasTop = Color(0xFFE7ECF3)
+val PaperCanvasBottom = Color(0xFFF3EFE8)     // Subtle warm alabaster bottom wash
+val PaperAmbientGlow = Color(0x28C99A46)      // Gentle translucent brass glow
+val PaperSurface = Color(0xEBFFFFFF)          // 92% opaque frosted pearl glass
+val PaperSurfaceMuted = Color(0xD9E6ECF4)     // 85% opaque muted glass pill/tab
+val PaperOutline = Color(0x4D7A8FA8)          // Translucent steel hairline
+val PaperOutlineSubtle = Color(0x2E647B96)    // Soft inner glass edge
+val LightNavGlass = Color(0xEBEDF1F7)         // Translucent frosted bottom bar
 
-val InkPrimary = Color(0xFF0F172A)
-val InkSecondary = Color(0xFF475569)
-val InkTertiary = Color(0xFF64748B)
+val InkPrimary = Color(0xFF1B2838)            // Softened slate ink (easier on eyes than pure black)
+val InkSecondary = Color(0xFF4F6075)
+val InkTertiary = Color(0xFF6E8096)
 
-// Semantic Status Tokens (Light)
-val EmeraldDisposed = Color(0xFF166534)
-val EmeraldDisposedSoft = Color(0xFFDCFCE7)
-val CrimsonAlert = Color(0xFFB91C1C)
-val CrimsonAlertSoft = Color(0xFFFEE2E2)
-val SlateAwaited = Color(0xFF92400E)
-val SlateAwaitedSoft = Color(0xFFFEF3C7)
-val TealInfo = Color(0xFF0F766E)
-val TealInfoSoft = Color(0xFFCCFBF1)
+// Semantic Status Tokens (Light — soft frosted botanical & mineral tints)
+val EmeraldDisposed = Color(0xFF1D6348)
+val EmeraldDisposedSoft = Color(0xE6E0F2EA)
+val CrimsonAlert = Color(0xFF9F2D33)
+val CrimsonAlertSoft = Color(0xE8FBE8E8)
+val SlateAwaited = Color(0xFF8A5A10)
+val SlateAwaitedSoft = Color(0xE8FAF0DA)
+val TealInfo = Color(0xFF1E547A)
+val TealInfoSoft = Color(0xE6E1EFF7)
 
-// Dark Theme Palette (High-contrast obsidian navy optimized for low-light reading)
-val DarkBackground = Color(0xFF070E18)
-val DarkHeaderTop = Color(0xFF0E1B2F)
-val DarkHeaderBottom = Color(0xFF0A1424)
-val DarkSurface = Color(0xFF101C2E)
-val DarkSurfaceHigh = Color(0xFF172740)
-val DarkOutline = Color(0xFF2B4161)
-val DarkOutlineSubtle = Color(0xFF1E314D)
-val DarkInkPrimary = Color(0xFFF1F5F9)
-val DarkInkSecondary = Color(0xFFA3B4CC)
+// ---------------------------------------------------------------------------
+// DARK THEME: "Velvet Slate & Smoked Champagne"
+// Restful, low-fatigue twilight slate with smoked translucent glass depth
+// ---------------------------------------------------------------------------
+val DarkBackground = Color(0xFF121923)        // Restful deep velvet slate (never stark black)
+val DarkCanvasTop = Color(0xFF141D2A)
+val DarkCanvasBottom = Color(0xFF101620)
+val DarkAmbientGlow = Color(0x1FD9B46B)       // Subtle champagne ambient aura
+val DarkHeaderTop = Color(0xF01D2D42)         // Translucent twilight sapphire
+val DarkHeaderBottom = Color(0xE8162335)
+val DarkSurface = Color(0xC91C2736)           // ~79% opaque smoked blue-slate glass
+val DarkSurfaceHigh = Color(0xDB253447)       // ~86% opaque elevated glass surface
+val DarkOutline = Color(0x4796AEC9)           // Soft frosted glass rim
+val DarkOutlineSubtle = Color(0x2B8AA3C0)     // Delicate inner divider
+val DarkNavGlass = Color(0xE6151E2B)          // Smoked frosted navigation bar
 
-// Semantic Status Tokens (Dark — calibrated tints for crisp contrast on dark surfaces)
-val EmeraldDarkText = Color(0xFF6EE7B7)
-val EmeraldDarkBg = Color(0xFF0E3024)
-val CrimsonDarkText = Color(0xFFFCA5A5)
-val CrimsonDarkBg = Color(0xFF3A151B)
-val GoldDarkText = Color(0xFFFCD36B)
-val GoldDarkBg = Color(0xFF2F240D)
-val TealDarkText = Color(0xFF5EEAD4)
-val TealDarkBg = Color(0xFF0D2F31)
+val DarkInkPrimary = Color(0xFFE6ECF3)        // Calm off-white (no glare halo)
+val DarkInkSecondary = Color(0xFF9BB0C7)      // Harmonious silver-slate
+
+// Semantic Status Tokens (Dark — soft jewel tones over smoked glass)
+val EmeraldDarkText = Color(0xFF84D9B7)
+val EmeraldDarkBg = Color(0xCC18362D)
+val CrimsonDarkText = Color(0xFFF0A5AA)
+val CrimsonDarkBg = Color(0xCC3B2026)
+val GoldDarkText = Color(0xFFE6C885)
+val GoldDarkBg = Color(0xCC302718)
+val TealDarkText = Color(0xFF8EC7EC)
+val TealDarkBg = Color(0xCC192F41)

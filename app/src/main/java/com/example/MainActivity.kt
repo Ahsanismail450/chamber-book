@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,6 +37,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +62,7 @@ import com.example.ui.screens.CauseListScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PlansScreen
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.VisitingCardScreen
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.WakeelColors
 import com.example.ui.theme.WakeelDiaryTheme
@@ -70,6 +75,7 @@ object AppRoutes {
     const val SETTINGS = "settings"
     const val PLANS = "plans"
     const val CAUSE_LIST = "cause_list"
+    const val VISITING_CARD = "visiting_card"
 
     fun caseDetail(caseId: Long) = "case_detail/$caseId"
 }
@@ -162,15 +168,33 @@ fun WakeelDiaryRoot(
     val showBottomBar = currentRoute in setOf(AppRoutes.HOME, AppRoutes.CALENDAR, AppRoutes.ADD_CASE)
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(wc.canvasTop, wc.canvasBottom),
+                ),
+            )
+            .drawBehind {
+                drawCircle(
+                    color = wc.canvasGlow,
+                    radius = size.width * 0.72f,
+                    center = Offset(size.width * 0.88f, size.height * 0.14f),
+                )
+                drawCircle(
+                    color = if (wc.isDark) Color(0x1A2D4F7A) else Color(0x182B486B),
+                    radius = size.width * 0.65f,
+                    center = Offset(size.width * 0.08f, size.height * 0.82f),
+                )
+            },
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar(
                     containerColor = wc.navBarContainer,
-                    tonalElevation = if (wc.isDark) 0.dp else 6.dp,
+                    tonalElevation = 0.dp,
                     windowInsets = WindowInsets.navigationBars,
                 ) {
                     val navItemColors = NavigationBarItemDefaults.colors(
@@ -297,6 +321,7 @@ fun WakeelDiaryRoot(
                         onCancelRefresh = vm::cancelRefresh,
                         onToggleLanguage = vm::toggleLanguage,
                         onOpenSettings = { navController.navigate(AppRoutes.SETTINGS) },
+                        onOpenVisitingCard = { navController.navigate(AppRoutes.VISITING_CARD) },
                         onOpenCauseList = { navController.navigate(AppRoutes.CAUSE_LIST) },
                         onOpenCase = { id -> navController.navigate(AppRoutes.caseDetail(id)) },
                         onAddCaseClick = {
@@ -304,8 +329,10 @@ fun WakeelDiaryRoot(
                                 launchSingleTop = true
                             }
                         },
-                        onShareImage = { item, theme -> vm.shareImageCard(context, item, theme) },
-                        onShareText = { item -> vm.shareTextSummary(context, item) },
+                        onLoadSampleCases = vm::loadSampleCases,
+                        onClearSampleCases = vm::clearSampleCases,
+                        onShareImage = { item, theme, mode -> vm.shareImageCard(context, item, theme, mode) },
+                        onShareText = { item, mode -> vm.shareTextSummary(context, item, mode) },
                         onSendTestPush = vm::sendTestNotification,
                     )
                 }
@@ -352,14 +379,15 @@ fun WakeelDiaryRoot(
                         isRefreshing = refreshProgress.isRunning,
                         onBack = { navController.popBackStack() },
                         onRefresh = { vm.refreshSingleCase(caseId) },
+                        onMarkVerified = { effDateIso -> vm.markCaseDateVerified(caseId, effDateIso) },
                         onClearChangeFlag = { vm.clearChangeFlag(caseId) },
                         onSaveLawyerFields = { clientName, clientPhone, mySide, notes, feeNote, tag, archived ->
                             vm.saveLawyerFields(caseId, clientName, clientPhone, mySide, notes, feeNote, tag, archived)
                         },
                         onAddManualDate = { raw, note -> vm.addManualDate(caseId, raw, note) },
                         onDeleteManualDate = { mdId -> vm.deleteManualDate(mdId) },
-                        onShareImage = { theme -> item?.let { vm.shareImageCard(context, it, theme) } },
-                        onShareText = { item?.let { vm.shareTextSummary(context, it) } },
+                        onShareImage = { theme, mode -> item?.let { vm.shareImageCard(context, it, theme, mode) } },
+                        onShareText = { mode -> item?.let { vm.shareTextSummary(context, it, mode) } },
                         onDeleteCase = {
                             vm.deleteCase(caseId) {
                                 navController.popBackStack(AppRoutes.HOME, inclusive = false)
@@ -380,9 +408,23 @@ fun WakeelDiaryRoot(
                         onUpdateThemeMode = vm::updateThemeMode,
                         onUpdateReminders = vm::updateReminderSettings,
                         onUpdateLawyerProfile = vm::updateLawyerProfile,
+                        onOpenVisitingCard = { navController.navigate(AppRoutes.VISITING_CARD) },
                         onExportBackup = vm::exportEncryptedBackup,
                         onImportBackup = vm::importEncryptedBackup,
                         onOpenPlans = { navController.navigate(AppRoutes.PLANS) },
+                    )
+                }
+
+                composable(AppRoutes.VISITING_CARD) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    VisitingCardScreen(
+                        settings = settings,
+                        trackedCaseCount = summary.stats.totalActive,
+                        onBack = { navController.popBackStack() },
+                        onSaveProfile = vm::updateLawyerProfile,
+                        onPickProfilePhoto = { uri -> vm.saveLawyerProfilePhoto(context, uri) },
+                        onRemoveProfilePhoto = vm::clearLawyerProfilePhoto,
+                        onShareVisitingCard = { theme -> vm.shareVisitingCard(context, theme) },
                     )
                 }
 

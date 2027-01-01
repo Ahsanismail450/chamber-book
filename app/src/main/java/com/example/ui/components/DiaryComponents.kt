@@ -88,7 +88,7 @@ fun DiaryCard(
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
     borderWidth: Dp = 1.dp,
-    elevation: Dp = 1.dp,
+    elevation: Dp = 0.dp,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -551,6 +551,16 @@ fun UpNextHeroCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+
+            val heroConfidence = remember(item, todayIso) { item.dateConfidence(todayIso) }
+            val heroConfTs = remember(item, todayIso) { item.confidenceTimestamp(todayIso) }
+            DateConfidenceBadge(
+                confidence = heroConfidence,
+                timestampMillis = heroConfTs,
+                isUrdu = isUrdu,
+                isSample = item.isSample,
+                isManualOnly = c.uuid.isBlank() && !item.isSample,
+            )
 
             Spacer(modifier = Modifier.height(4.dp))
 

@@ -23,5 +23,6 @@ class WakeelDiaryApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         container.reminderScheduler.ensureChannel()
+        com.example.notifications.DailyCaseSyncJobService.schedulePeriodicSync(this)
     }
 }

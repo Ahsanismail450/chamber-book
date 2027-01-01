@@ -86,8 +86,9 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onUpdateLanguage: (String) -> Unit,
     onUpdateThemeMode: (String) -> Unit,
-    onUpdateReminders: (Boolean, Int, Int, Boolean, Int, Int, Boolean, Boolean) -> Unit,
-    onUpdateLawyerProfile: (String, String, String, String, String) -> Unit,
+    onUpdateReminders: (Boolean, Int, Int, Boolean, Int, Int, Boolean, Boolean, Boolean, Int) -> Unit,
+    onUpdateLawyerProfile: (String, String, String, String, String, String, String, String) -> Unit,
+    onOpenVisitingCard: () -> Unit,
     onExportBackup: suspend (String) -> Result<String>,
     onImportBackup: suspend (String, String) -> Result<Int>,
     onOpenPlans: () -> Unit,
@@ -103,12 +104,17 @@ fun SettingsScreen(
     var barLicense by remember(settings.barLicenseNo) { mutableStateOf(settings.barLicenseNo) }
     var chamber by remember(settings.chamberName) { mutableStateOf(settings.chamberName) }
     var phone by remember(settings.lawyerPhone) { mutableStateOf(settings.lawyerPhone) }
-    var city by remember(settings.lawyerCity) { mutableStateOf(settings.lawyerCity) }
+    var lawyerCity by remember(settings.lawyerCity) { mutableStateOf(settings.lawyerCity) }
+    var lawyerEmail by remember(settings.lawyerEmail) { mutableStateOf(settings.lawyerEmail) }
+    var lawyerWebsite by remember(settings.lawyerWebsite) { mutableStateOf(settings.lawyerWebsite) }
+    var lawyerBio by remember(settings.lawyerBio) { mutableStateOf(settings.lawyerBio) }
 
     var eveningEnabled by remember(settings.eveningReminderEnabled) { mutableStateOf(settings.eveningReminderEnabled) }
     var eveningHour by remember(settings.eveningReminderHour) { mutableIntStateOf(settings.eveningReminderHour) }
     var morningEnabled by remember(settings.morningReminderEnabled) { mutableStateOf(settings.morningReminderEnabled) }
     var morningHour by remember(settings.morningReminderHour) { mutableIntStateOf(settings.morningReminderHour) }
+    var remind1Hour by remember(settings.remind1HourBefore) { mutableStateOf(settings.remind1HourBefore) }
+    var hearingHour by remember(settings.hearingTimeHour) { mutableIntStateOf(settings.hearingTimeHour) }
     var remind3Days by remember(settings.remind3DaysBefore) { mutableStateOf(settings.remind3DaysBefore) }
     var remind7Days by remember(settings.remind7DaysBefore) { mutableStateOf(settings.remind7DaysBefore) }
 
@@ -199,6 +205,37 @@ fun SettingsScreen(
                                 color = wc.accentSoftText.copy(alpha = 0.85f),
                             )
                         }
+                    }
+                }
+            }
+
+            // ChamberBook Digital Visiting Card Featured Shortcut
+            item {
+                DiaryCard(
+                    containerColor = wc.planHighlightBg,
+                    borderColor = wc.accent,
+                    borderWidth = 1.5.dp,
+                    onClick = onOpenVisitingCard,
+                    modifier = Modifier.testTag("settings_open_visiting_card"),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(Icons.Default.Badge, contentDescription = null, tint = wc.accent, modifier = Modifier.size(34.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = if (isUrdu) "میرا چیمبر بک وزٹنگ کارڈ" else "My ChamberBook Visiting Card",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = wc.planHighlightText,
+                            )
+                            Text(
+                                text = if (isUrdu) "تصویر، بار لائسنس اور لنک شامل کر کے شیئر کریں" else "Customize photo, Bar license, link & share with clients",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = wc.planHighlightText.copy(alpha = 0.78f),
+                            )
+                        }
+                        StatusTagBadge(if (isUrdu) "کھولیں" else "OPEN", wc.accent, wc.accentInk)
                     }
                 }
             }
@@ -295,10 +332,20 @@ fun SettingsScreen(
 
                     if (!notificationsAllowed) {
                         DiaryNoticeBanner(
-                            text = "Notification permission is off. Enable it to get evening & morning hearing alerts.",
+                            text = "Notification permission is off. Enable it to get evening, morning, 1h & auto-sync alerts.",
                             tone = DiaryNoticeTone.WARNING,
                             actionLabel = "Enable",
                             onAction = onRequestNotificationPermission,
+                        )
+                    } else {
+                        DiaryNoticeBanner(
+                            title = if (isUrdu) "24 گھنٹے UUID اپڈیٹ (بہترین کوشش)" else "Best-Effort 24h UUID Sync",
+                            text = if (isUrdu) {
+                                "پہلی بار کیس تلاش کے لیے دستی کیپچا ضروری ہے۔ UUID محفوظ ہونے کے بعد ایپ ہر 24 گھنٹے بعد تفصیل چیک کرتی ہے (کیپچا کے بغیر) — ہمیشہ عدالت سے دستی تصدیق کریں۔"
+                            } else {
+                                "First-time case lookup uses a manual captcha to capture the case UUID. Once saved, the app performs best-effort 24h detail refreshes via /casedetail/{uuid} (no captcha solving). Always double-check dates manually."
+                            },
+                            tone = DiaryNoticeTone.INFO,
                         )
                     }
 
@@ -322,6 +369,16 @@ fun SettingsScreen(
                         )
                     }
 
+                    ToggleRow("1 hour before hearing alert", remind1Hour) { remind1Hour = it }
+                    if (remind1Hour) {
+                        HourSelectorRow(
+                            label = "Court start:",
+                            hours = listOf(8 to "8 AM", 9 to "9 AM", 10 to "10 AM", 11 to "11 AM"),
+                            selectedHour = hearingHour,
+                            onSelect = { hearingHour = it },
+                        )
+                    }
+
                     ToggleRow("3 days before hearing", remind3Days) { remind3Days = it }
                     ToggleRow("7 days before hearing", remind7Days) { remind7Days = it }
 
@@ -329,7 +386,12 @@ fun SettingsScreen(
                         DiaryPrimaryButton(
                             text = "Save schedule",
                             onClick = {
-                                onUpdateReminders(eveningEnabled, eveningHour, 0, morningEnabled, morningHour, 0, remind3Days, remind7Days)
+                                onUpdateReminders(
+                                    eveningEnabled, eveningHour, 0,
+                                    morningEnabled, morningHour, 0,
+                                    remind3Days, remind7Days,
+                                    remind1Hour, hearingHour,
+                                )
                             },
                             modifier = Modifier.weight(1.2f),
                         )
@@ -391,11 +453,14 @@ fun SettingsScreen(
                     OutlinedTextField(value = chamber, onValueChange = { chamber = it }, label = { Text("Chamber / Law firm") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Phone") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("City / Bar") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = lawyerCity, onValueChange = { lawyerCity = it }, label = { Text("City / Bar") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
+                    OutlinedTextField(value = lawyerEmail, onValueChange = { lawyerEmail = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = lawyerWebsite, onValueChange = { lawyerWebsite = it }, label = { Text("Website / Profile Link") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = lawyerBio, onValueChange = { lawyerBio = it }, label = { Text("Practice Areas / Bio") }, maxLines = 2, modifier = Modifier.fillMaxWidth())
                     DiaryPrimaryButton(
                         text = "Save card profile",
-                        onClick = { onUpdateLawyerProfile(lawyerName, barLicense, chamber, phone, city) },
+                        onClick = { onUpdateLawyerProfile(lawyerName, barLicense, chamber, phone, lawyerCity, lawyerEmail, lawyerWebsite, lawyerBio) },
                     )
                 }
             }

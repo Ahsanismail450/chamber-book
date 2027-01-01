@@ -86,6 +86,129 @@ class ReminderScheduler(private val context: Context) {
     }
 
     /**
+     * Immediate confirmation push notification when a new client/case is added to ChamberBook.
+     */
+    fun sendNewCaseAddedNotification(
+        caseTitle: String,
+        caseNo: String,
+        nextDateIso: String?,
+        isUrdu: Boolean,
+        has1hReminder: Boolean,
+        hearingHour: Int,
+        caseId: Long = 0L,
+    ) {
+        ensureChannel()
+        if (!areNotificationsAllowed()) return
+
+        val dateText = nextDateIso?.let {
+            CourtDate.formatFriendlyDate(it, includeYear = false, isUrdu = isUrdu)
+        }
+        val title = if (isUrdu) {
+            "نیا مقدمہ محفوظ: #$caseNo"
+        } else {
+            "New case tracked: #$caseNo"
+        }
+        val reminderSuffix = if (has1hReminder) {
+            val alertHour = (hearingHour - 1).coerceIn(6, 22)
+            val hrLabel = formatHour12(alertHour)
+            if (isUrdu) " • الرٹ: ایک دن پہلے اور $hrLabel (1 گھنٹہ قبل)" else " • Auto alerts: 1 day before & $hrLabel (1h before)"
+        } else {
+            if (isUrdu) " • خودکار یاددہانی فعال" else " • Auto hearing reminders active"
+        }
+        val body = if (dateText != null) {
+            if (isUrdu) "$caseTitle\nآئندہ پیشی: $dateText$reminderSuffix"
+            else "$caseTitle\nNext hearing: $dateText$reminderSuffix"
+        } else {
+            if (isUrdu) "$caseTitle\nتاریخ منتظر — ریفریش پر اطلاع ملے گی$reminderSuffix"
+            else "$caseTitle\nDate awaited — will alert once posted$reminderSuffix"
+        }
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val notifId = if (caseId > 0L) (80000 + (caseId % 10000)).toInt() else (80000 + (caseNo.hashCode() and 0x1FFF))
+        val pi = PendingIntent.getActivity(
+            context,
+            notifId,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_chamberbook_notif)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+
+        runCatching {
+            NotificationManagerCompat.from(context).notify(notifId, notification)
+        }
+    }
+
+    private fun formatHour12(hour24: Int): String = when {
+        hour24 == 0 -> "12 AM"
+        hour24 < 12 -> "$hour24 AM"
+        hour24 == 12 -> "12 PM"
+        else -> "${hour24 - 12} PM"
+    }
+
+    /**
+     * Push notification sent after automatic 24h background refresh detects updated dates or orders.
+     */
+    fun sendAutoSyncSummaryNotification(
+        changedSummaries: List<String>,
+        checkedCount: Int,
+        isUrdu: Boolean,
+    ) {
+        ensureChannel()
+        if (!areNotificationsAllowed() || changedSummaries.isEmpty()) return
+
+        val count = changedSummaries.size
+        val title = if (isUrdu) {
+            "خودکار اپڈیٹ: $count ${if (count == 1) "مقدمے میں تبدیلی" else "مقدمات میں تبدیلیاں"}"
+        } else {
+            "Auto-Sync: $count case${if (count == 1) "" else "s"} updated"
+        }
+        val body = buildString {
+            append(changedSummaries.take(4).joinToString("\n"))
+            if (count > 4) {
+                append("\n")
+                append(if (isUrdu) "...اور ${count - 4} مزید مقدمات" else "...and ${count - 4} more updated")
+            }
+            append("\n")
+            append(if (isUrdu) "کل چیک کیے گئے: $checkedCount" else "Checked $checkedCount active case(s) automatically")
+        }
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pi = PendingIntent.getActivity(
+            context,
+            99924,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_chamberbook_notif)
+            .setContentTitle(title)
+            .setContentText(changedSummaries.first())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+
+        runCatching {
+            NotificationManagerCompat.from(context).notify(99924, notification)
+        }
+    }
+
+    /**
      * Schedules one daily summary notification per upcoming hearing date.
      * Capped to the nearest 48 alarms to stay well within OS limits.
      */
@@ -142,6 +265,29 @@ class ReminderScheduler(private val context: Context) {
                 if (trigger > now) {
                     val label = if (isUrdu) "آج $count ${if (count == 1) "پیشی" else "پیشیاں"}" else "$count ${if (count == 1) "hearing" else "hearings"} today"
                     alerts.add(ScheduledAlert((dateIso + "_morn").hashCode(), trigger, dateIso, label, summaryBody))
+                }
+            }
+            if (settings.remind1HourBefore) {
+                val alertHour = (settings.hearingTimeHour - 1).coerceIn(6, 22)
+                val trigger = CourtDate.epochAtLocalTime(dateIso, alertHour, 0)
+                if (trigger > now) {
+                    val courtTime = formatHour12(settings.hearingTimeHour.coerceIn(7, 22))
+                    val label = if (isUrdu) {
+                        "1 گھنٹے بعد پیشی ($courtTime) — $count ${if (count == 1) "مقدمہ" else "مقدمات"}"
+                    } else {
+                        "In 1 hour ($courtTime): $count ${if (count == 1) "hearing" else "hearings"}"
+                    }
+                    val detailLine = dayCases.first().caseEntity.let { first ->
+                        val cat = com.example.core.CourtTaxonomy.parseCategory(first.category).shortLabel(isUrdu)
+                        val stage = first.stage.ifEmpty { "" }
+                        val extras = listOfNotNull(
+                            "#${first.caseNo}",
+                            cat.takeIf { it.isNotBlank() },
+                            stage.takeIf { it.isNotBlank() },
+                        ).joinToString(" · ")
+                        "$summaryBody\n$extras"
+                    }
+                    alerts.add(ScheduledAlert((dateIso + "_1h").hashCode(), trigger, dateIso, label, detailLine))
                 }
             }
             if (settings.remind3DaysBefore) {

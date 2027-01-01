@@ -101,6 +101,9 @@ object EncryptedBackupManager {
                         put("isDateAwaited", c.isDateAwaited)
                         put("isManualOnly", c.isManualOnly)
                         put("lastCheckedAt", c.lastCheckedAt)
+                        put("verifiedAt", c.verifiedAt)
+                        put("verifiedDateIso", c.verifiedDateIso)
+                        put("syncNeedsVerification", c.syncNeedsVerification)
                         put("changedFlag", c.changedFlag)
                         put("changeMessage", c.changeMessage)
                         put("causeListSerialNo", c.causeListSerialNo ?: -1)
@@ -161,6 +164,7 @@ object EncryptedBackupManager {
                 "settings",
                 JSONObject().apply {
                     put("language", st.language)
+                    put("themeMode", st.themeMode)
                     put("lastDistrictId", st.lastDistrictId)
                     put("eveningReminderEnabled", st.eveningReminderEnabled)
                     put("eveningReminderHour", st.eveningReminderHour)
@@ -170,11 +174,16 @@ object EncryptedBackupManager {
                     put("morningReminderMinute", st.morningReminderMinute)
                     put("remind3DaysBefore", st.remind3DaysBefore)
                     put("remind7DaysBefore", st.remind7DaysBefore)
+                    put("remind1HourBefore", st.remind1HourBefore)
+                    put("hearingTimeHour", st.hearingTimeHour)
                     put("lawyerName", st.lawyerName)
                     put("barLicenseNo", st.barLicenseNo)
                     put("chamberName", st.chamberName)
                     put("lawyerPhone", st.lawyerPhone)
                     put("lawyerCity", st.lawyerCity)
+                    put("lawyerEmail", st.lawyerEmail)
+                    put("lawyerWebsite", st.lawyerWebsite)
+                    put("lawyerBio", st.lawyerBio)
                 },
             )
         }
@@ -210,6 +219,9 @@ object EncryptedBackupManager {
                 isDateAwaited = o.optBoolean("isDateAwaited", false),
                 isManualOnly = o.optBoolean("isManualOnly", false),
                 lastCheckedAt = o.optLong("lastCheckedAt", 0L),
+                verifiedAt = o.optLong("verifiedAt", 0L),
+                verifiedDateIso = o.optString("verifiedDateIso", ""),
+                syncNeedsVerification = o.optBoolean("syncNeedsVerification", false),
                 changedFlag = o.optBoolean("changedFlag", false),
                 changeMessage = o.optString("changeMessage"),
                 causeListSerialNo = if (serial > 0) serial else null,
@@ -261,6 +273,7 @@ object EncryptedBackupManager {
             SettingsEntity(
                 id = 1,
                 language = st.optString("language", "en"),
+                themeMode = st.optString("themeMode", "system"),
                 lastDistrictId = st.optInt("lastDistrictId", 30),
                 eveningReminderEnabled = st.optBoolean("eveningReminderEnabled", true),
                 eveningReminderHour = st.optInt("eveningReminderHour", 19),
@@ -270,12 +283,17 @@ object EncryptedBackupManager {
                 morningReminderMinute = st.optInt("morningReminderMinute", 0),
                 remind3DaysBefore = st.optBoolean("remind3DaysBefore", false),
                 remind7DaysBefore = st.optBoolean("remind7DaysBefore", false),
+                remind1HourBefore = st.optBoolean("remind1HourBefore", true),
+                hearingTimeHour = st.optInt("hearingTimeHour", 9),
                 lastBackupAt = System.currentTimeMillis(),
                 lawyerName = st.optString("lawyerName"),
                 barLicenseNo = st.optString("barLicenseNo"),
                 chamberName = st.optString("chamberName"),
                 lawyerPhone = st.optString("lawyerPhone"),
                 lawyerCity = st.optString("lawyerCity"),
+                lawyerEmail = st.optString("lawyerEmail"),
+                lawyerWebsite = st.optString("lawyerWebsite"),
+                lawyerBio = st.optString("lawyerBio"),
             )
         }
         return BackupSnapshot(cases, hearings, disposals, manualDates, settings)

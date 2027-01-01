@@ -25,14 +25,18 @@ data class CaseFilters(
     val status: String? = null,
     val policeStation: String? = null,
     val category: String? = null,
+    val mainCategory: String? = null,
+    val subCategory: String? = null,
     val tag: String? = null,
     val fromDateIso: String? = null,
     val toDateIso: String? = null,
     val includeArchived: Boolean = false,
 ) {
     val activeFacetCount: Int
-        get() = listOfNotNull(district, judge, stage, status, policeStation, category, tag, fromDateIso, toDateIso).size +
-            if (includeArchived) 1 else 0
+        get() = listOfNotNull(
+            district, judge, stage, status, policeStation,
+            category, mainCategory, subCategory, tag, fromDateIso, toDateIso,
+        ).size + if (includeArchived) 1 else 0
 }
 
 data class RefreshProgress(
@@ -110,4 +114,5 @@ data class FilteredCasesSummary(
     val clashesByDate: Map<String, DayClash> = emptyMap(),
     val stats: DiaryStats = DiaryStats(),
     val alerts: List<InternalAlert> = emptyList(),
+    val categoryCounts: List<Pair<String, Int>> = emptyList(),
 )

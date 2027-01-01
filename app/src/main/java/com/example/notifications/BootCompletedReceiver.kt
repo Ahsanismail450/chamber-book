@@ -22,6 +22,7 @@ class BootCompletedReceiver : BroadcastReceiver() {
                 val cases = app.container.repository.allCasesWithDetails.first()
                 val settings = app.container.repository.getSettings()
                 app.container.reminderScheduler.rescheduleAll(cases, settings)
+                DailyCaseSyncJobService.schedulePeriodicSync(context)
             } finally {
                 pendingResult.finish()
             }

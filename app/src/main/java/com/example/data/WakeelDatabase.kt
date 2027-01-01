@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CacheEntity::class,
         SettingsEntity::class,
     ],
-    version = 2,
+    version = 4,
     exportSchema = false,
 )
 abstract class WakeelDatabase : RoomDatabase() {
@@ -32,13 +32,32 @@ abstract class WakeelDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE settings ADD COLUMN remind1HourBefore INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE settings ADD COLUMN hearingTimeHour INTEGER NOT NULL DEFAULT 9")
+                db.execSQL("ALTER TABLE settings ADD COLUMN lawyerPhotoPath TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE settings ADD COLUMN lawyerEmail TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE settings ADD COLUMN lawyerWebsite TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE settings ADD COLUMN lawyerBio TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cases ADD COLUMN verifiedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE cases ADD COLUMN verifiedDateIso TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE cases ADD COLUMN syncNeedsVerification INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): WakeelDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     WakeelDatabase::class.java,
                     "wakeel_diary.db",
-                ).addMigrations(MIGRATION_1_2)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration(true)
                     .build()
                     .also { instance = it }

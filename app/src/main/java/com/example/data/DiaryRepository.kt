@@ -350,7 +350,10 @@ class DiaryRepository(
             expectedCaseNo = existing.caseNo,
         )
         return when (result) {
-            is NetworkResult.Error -> result
+            is NetworkResult.Error -> {
+                dao.setSyncNeedsVerification(existing.id, true)
+                result
+            }
             is NetworkResult.Success -> {
                 val detail = result.data
                 val updated = mergeDetailPreservingLawyerFields(
@@ -442,6 +445,207 @@ class DiaryRepository(
 
     suspend fun clearChangedFlag(caseId: Long) = dao.clearChangedFlag(caseId)
 
+    suspend fun markCaseDateVerified(caseId: Long, effectiveDateIso: String) {
+        dao.markDateVerified(
+            caseId = caseId,
+            verifiedAt = System.currentTimeMillis(),
+            verifiedDateIso = effectiveDateIso,
+        )
+    }
+
+    suspend fun clearSampleCases() = dao.deleteSampleCases()
+
+    /**
+     * Seeds 3 realistic sample cases (Criminal/FIR, Civil, Family) tagged as "Sample"
+     * with empty uuid so background auto-sync never hits the judiciary portal for them.
+     */
+    suspend fun seedSampleCases(): Int {
+        val today = CourtDate.todayIso()
+        val now = System.currentTimeMillis()
+        var inserted = 0
+
+        // 1. Criminal / FIR — Narcotics Cases (S) with multi-court transfer history
+        val crimNo = "299453326"
+        if (dao.findCase(30, crimNo) == null) {
+            val d1 = CourtDate.addDays(today, 2)
+            val hPrev = CourtDate.addDays(today, -14)
+            val hOld = CourtDate.addDays(today, -36)
+            val criminalCase = CaseEntity(
+                caseNo = crimNo,
+                districtId = 30,
+                districtName = "Rawalpindi",
+                uuid = "",
+                titleEn = "State VS Muhammad Ahtisham",
+                titleUr = "سرکار بنام محمد احتشام",
+                status = "Pending",
+                category = "Narcotics Cases (S)",
+                firNo = "968",
+                firYear = "2026",
+                policeStation = "Gujar Khan",
+                offence = "9(1)3C CNSA",
+                institutionNo = "0",
+                institutionDate = CourtDate.addDays(today, -45),
+                courtName = "Additional District & Sessions Judge, Gujjar Khan",
+                judgeName = "Ms. Raheela Umar, Additional District & Sessions Judge, Gujjar Khan, Rawalpindi",
+                stage = "Framing of Charge",
+                nextDate = d1,
+                isManualOnly = true,
+                lastCheckedAt = now,
+                clientName = "Muhammad Ahtisham",
+                mySide = "Defence",
+                notes = "Sample criminal/FIR case demonstrating CNSA offence search, Urdu stage, and multi-court transfer timeline.",
+                tag = "Sample",
+            )
+            val crimHearings = listOf(
+                HearingEntity(
+                    caseId = 0L,
+                    srNo = 7,
+                    date = d1,
+                    judgeName = "Ms. Raheela Umar, Additional District & Sessions Judge, Gujjar Khan, Rawalpindi",
+                    stage = "Framing of Charge",
+                    shortOrder = "",
+                ),
+                HearingEntity(
+                    caseId = 0L,
+                    srNo = 6,
+                    date = hPrev,
+                    judgeName = "Ms. Raheela Umar, Additional District & Sessions Judge, Gujjar Khan, Rawalpindi",
+                    stage = "Further Proceedings & Appropriate Order",
+                    shortOrder = "Copies delivered; adjourned for framing of charge.",
+                ),
+                HearingEntity(
+                    caseId = 0L,
+                    srNo = 5,
+                    date = hOld,
+                    judgeName = "Syed Asghar Ali, District & Sessions Judge, Rawalpindi",
+                    stage = "Entrustment / Transfer",
+                    shortOrder = "Transferred to Addl. Sessions Judge, Gujjar Khan.",
+                ),
+            )
+            dao.insertCaseWithRecords(criminalCase, crimHearings, null)
+            inserted++
+        }
+
+        // 2. Civil — Regular Civil Suit / Suit for Declaration (empty FIR hidden + prior disposal card)
+        val civilNo = "277011426"
+        if (dao.findCase(30, civilNo) == null) {
+            val d2 = CourtDate.addDays(today, 5)
+            val civilPrev1 = CourtDate.addDays(today, -16)
+            val civilPrev2 = CourtDate.addDays(today, -32)
+            val civilCase = CaseEntity(
+                caseNo = civilNo,
+                districtId = 30,
+                districtName = "Rawalpindi",
+                uuid = "",
+                titleEn = "Mian Shah Faraz & Sons VS Pakistan Engineering Council etc",
+                titleUr = "میاں شاہ فراز اینڈ سنز بنام پاکستان انجینئرنگ کونسل وغیرہ",
+                status = "Pending",
+                category = "Regular Civil Suit/Suit for Declaration",
+                institutionNo = "733",
+                institutionDate = CourtDate.addDays(today, -60),
+                courtName = "District & Sessions Judge, Rawalpindi",
+                judgeName = "Syed Asghar Ali, District & Sessions Judge, Rawalpindi",
+                stage = "Notice",
+                nextDate = d2,
+                isManualOnly = true,
+                lastCheckedAt = now,
+                clientName = "Mian Shah Faraz",
+                mySide = "Petitioner",
+                notes = "Sample civil case showing clean metadata (empty FIR rows hidden) and prior interim disposal note.",
+                tag = "Sample",
+            )
+            val civilHearings = listOf(
+                HearingEntity(
+                    caseId = 0L,
+                    srNo = 4,
+                    date = d2,
+                    judgeName = "Syed Asghar Ali, District & Sessions Judge, Rawalpindi",
+                    stage = "Notice",
+                    shortOrder = "",
+                ),
+                HearingEntity(
+                    caseId = 0L,
+                    srNo = 3,
+                    date = civilPrev1,
+                    judgeName = "Syed Asghar Ali, District & Sessions Judge, Rawalpindi",
+                    stage = "Notice",
+                    shortOrder = "Fresh notice issued to respondent No. 2.",
+                ),
+                HearingEntity(
+                    caseId = 0L,
+                    srNo = 2,
+                    date = civilPrev2,
+                    judgeName = "Syed Asghar Ali, District & Sessions Judge, Rawalpindi",
+                    stage = "Comments/Report",
+                    shortOrder = "Reply sought from department.",
+                ),
+            )
+            val priorDisposal = DisposalEntity(
+                caseId = 0L,
+                decidedBy = "Civil Judge Class-I, Rawalpindi",
+                decisionDate = CourtDate.addDays(today, -90),
+                decisionType = "Dismissed",
+                result = "Appeal Pending",
+                shortOrder = "Prior stay application declined; main suit pending.",
+            )
+            dao.insertCaseWithRecords(civilCase, civilHearings, priorDisposal)
+            inserted++
+        }
+
+        // 3. Family — Civil Appeal / Family Appeal (Argument / Notice stages)
+        val famNo = "257830426"
+        if (dao.findCase(30, famNo) == null) {
+            val d3 = CourtDate.addDays(today, 9)
+            val famPrev = CourtDate.addDays(today, -15)
+            val familyCase = CaseEntity(
+                caseNo = famNo,
+                districtId = 30,
+                districtName = "Rawalpindi",
+                uuid = "",
+                titleEn = "Amna Bibi VS Babar Naseem",
+                titleUr = "آمنہ بی بی بنام بابر نسیم",
+                status = "Pending",
+                category = "Civil Appeal/Family Appeal",
+                institutionNo = "1",
+                institutionDate = CourtDate.addDays(today, -75),
+                courtName = "District & Sessions Judge, Rawalpindi",
+                judgeName = "Syed Asghar Ali, District & Sessions Judge, Rawalpindi",
+                stage = "Argument",
+                nextDate = d3,
+                isManualOnly = true,
+                lastCheckedAt = now,
+                verifiedAt = now,
+                verifiedDateIso = d3,
+                clientName = "Amna Bibi",
+                mySide = "Appellant",
+                notes = "Sample family appeal demonstrating Verified Date badge vs Needs check badge.",
+                tag = "Sample",
+            )
+            val famHearings = listOf(
+                HearingEntity(
+                    caseId = 0L,
+                    srNo = 4,
+                    date = d3,
+                    judgeName = "Syed Asghar Ali, District & Sessions Judge, Rawalpindi",
+                    stage = "Argument",
+                    shortOrder = "",
+                ),
+                HearingEntity(
+                    caseId = 0L,
+                    srNo = 3,
+                    date = famPrev,
+                    judgeName = "Syed Asghar Ali, District & Sessions Judge, Rawalpindi",
+                    stage = "Notice",
+                    shortOrder = "Record summoned for final arguments.",
+                ),
+            )
+            dao.insertCaseWithRecords(familyCase, famHearings, null)
+            inserted++
+        }
+
+        return inserted
+    }
+
     suspend fun deleteCase(caseId: Long) = dao.deleteCaseById(caseId)
 
     suspend fun addManualDate(caseId: Long, dateIso: String, note: String) {
@@ -513,6 +717,9 @@ class DiaryRepository(
             isDateAwaited = detail.isDateAwaited,
             isManualOnly = false,
             lastCheckedAt = checkedAt,
+            syncNeedsVerification = false,
+            verifiedAt = existing.verifiedAt,
+            verifiedDateIso = existing.verifiedDateIso,
             changedFlag = if (hasChanged) true else existing.changedFlag,
             changeMessage = if (hasChanged) changeMessage else existing.changeMessage,
             // Lawyer-owned fields strictly preserved!

@@ -14,8 +14,11 @@ import com.example.data.SettingsEntity
 import com.example.network.NetworkErrorType
 import com.example.network.NetworkResult
 import com.example.network.SearchResultRow
+import android.net.Uri
+import com.example.core.CourtTaxonomy
 import com.example.share.CardTheme
 import com.example.share.LawyerCardRenderer
+import com.example.share.MessageLanguage
 import com.example.ui.state.AddCaseUiState
 import com.example.ui.state.AlertAction
 import com.example.ui.state.AlertSeverity
@@ -120,6 +123,62 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             if (currentCases.isNotEmpty()) {
                 lastScheduledSignature = buildReminderSignature(currentCases, savedSettings)
                 scheduler.rescheduleAll(currentCases, savedSettings)
+                autoRefreshStaleCasesIfNeeded(currentCases, savedSettings)
+            }
+        }
+    }
+
+    private fun autoRefreshStaleCasesIfNeeded(
+        currentCases: List<CaseWithDetails>,
+        savedSettings: SettingsEntity,
+    ) {
+        val stalePending = currentCases
+            .map { it.caseEntity }
+            .filter {
+                !it.archived &&
+                    !it.status.contains("disposed", true) &&
+                    it.uuid.isNotBlank() &&
+                    !it.tag.equals("Sample", ignoreCase = true) &&
+                    CourtDate.isOlderThanHours(it.lastCheckedAt, 24)
+            }
+        if (stalePending.isEmpty() || refreshJob?.isActive == true) return
+
+        refreshJob = viewModelScope.launch(Dispatchers.IO) {
+            val isUrdu = savedSettings.language == "ur"
+            var updatedCount = 0
+            var consecutiveFailures = 0
+            val changedLines = mutableListOf<String>()
+
+            for (item in stalePending) {
+                when (val res = repo.refreshCase(item.id)) {
+                    is NetworkResult.Success -> {
+                        updatedCount++
+                        consecutiveFailures = 0
+                        val updated = res.data
+                        if (updated.changedFlag && updated.changeMessage.isNotBlank() && updated.changeMessage != item.changeMessage) {
+                            val label = if (isUrdu && updated.titleUr.isNotBlank()) updated.titleUr else updated.titleEn
+                            changedLines.add("• #${updated.caseNo} $label: ${updated.changeMessage}")
+                        }
+                    }
+                    is NetworkResult.Error -> {
+                        consecutiveFailures++
+                        if (consecutiveFailures >= 3) break
+                    }
+                }
+            }
+            if (updatedCount > 0) {
+                rescheduleRemindersNow()
+            }
+            if (changedLines.isNotEmpty()) {
+                scheduler.sendAutoSyncSummaryNotification(
+                    changedSummaries = changedLines,
+                    checkedCount = updatedCount,
+                    isUrdu = isUrdu,
+                )
+                emitMessage(
+                    if (isUrdu) "خودکار چیک: ${changedLines.size} مقدمے میں تبدیلی (تصدیق کریں)"
+                    else "Best-effort sync: ${changedLines.size} case(s) updated — please verify",
+                )
             }
         }
     }
@@ -180,6 +239,8 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         morningMinute: Int,
         remind3Days: Boolean,
         remind7Days: Boolean,
+        remind1HourBefore: Boolean = settings.value.remind1HourBefore,
+        hearingTimeHour: Int = settings.value.hearingTimeHour,
     ) {
         viewModelScope.launch {
             repo.updateSettings {
@@ -192,6 +253,8 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                     morningReminderMinute = morningMinute,
                     remind3DaysBefore = remind3Days,
                     remind7DaysBefore = remind7Days,
+                    remind1HourBefore = remind1HourBefore,
+                    hearingTimeHour = hearingTimeHour.coerceIn(7, 22),
                 )
             }
             rescheduleRemindersNow(force = true)
@@ -223,6 +286,9 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         chamber: String,
         phone: String,
         city: String,
+        email: String = settings.value.lawyerEmail,
+        website: String = settings.value.lawyerWebsite,
+        bio: String = settings.value.lawyerBio,
     ) {
         viewModelScope.launch {
             repo.updateSettings {
@@ -232,9 +298,39 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                     chamberName = chamber.trim(),
                     lawyerPhone = phone.trim(),
                     lawyerCity = city.trim(),
+                    lawyerEmail = email.trim(),
+                    lawyerWebsite = website.trim(),
+                    lawyerBio = bio.trim(),
                 )
             }
-            emitMessage("Advocate card profile saved.")
+            emitMessage("ChamberBook Visiting Card saved.")
+        }
+    }
+
+    fun saveLawyerProfilePhoto(context: Context, uri: Uri) {
+        viewModelScope.launch {
+            val savedPath = withContext(Dispatchers.IO) {
+                LawyerCardRenderer.saveProfilePhotoFromUri(context, uri)
+            }
+            if (savedPath != null) {
+                repo.updateSettings { it.copy(lawyerPhotoPath = savedPath) }
+                emitMessage("Profile photo updated on your visiting card.")
+            } else {
+                emitMessage("Could not load selected photo.")
+            }
+        }
+    }
+
+    fun clearLawyerProfilePhoto() {
+        viewModelScope.launch {
+            val currentPath = settings.value.lawyerPhotoPath
+            if (currentPath.isNotBlank()) {
+                withContext(Dispatchers.IO) {
+                    runCatching { java.io.File(currentPath).delete() }
+                }
+            }
+            repo.updateSettings { it.copy(lawyerPhotoPath = "") }
+            emitMessage("Profile photo removed.")
         }
     }
 
@@ -399,7 +495,22 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                     _addCaseState.update { it.copy(isSavingDetail = false, lastSavedCaseId = res.data) }
                     rescheduleRemindersNow()
                     if (hadZeroCases) maybePromptNotifications()
-                    emitMessage("Case saved to your diary.")
+                    // Instant push notification confirming new case & auto reminders
+                    val savedCase = repo.observeCaseWithDetails(res.data).first()
+                    val currentSettings = repo.getSettings()
+                    if (savedCase != null) {
+                        val c = savedCase.caseEntity
+                        scheduler.sendNewCaseAddedNotification(
+                            caseTitle = if (currentSettings.language == "ur" && c.titleUr.isNotBlank()) c.titleUr else c.titleEn,
+                            caseNo = c.caseNo,
+                            nextDateIso = savedCase.effectiveNextDate(CourtDate.todayIso()),
+                            isUrdu = currentSettings.language == "ur",
+                            has1hReminder = currentSettings.remind1HourBefore,
+                            hearingHour = currentSettings.hearingTimeHour,
+                            caseId = c.id,
+                        )
+                    }
+                    emitMessage("Case saved & hearing reminders scheduled.")
                     onSaved(res.data)
                 }
                 is NetworkResult.Error -> {
@@ -463,7 +574,17 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             )
             rescheduleRemindersNow()
             if (hadZeroCases) maybePromptNotifications()
-            emitMessage("Case added to diary.")
+            val currentSettings = repo.getSettings()
+            scheduler.sendNewCaseAddedNotification(
+                caseTitle = if (currentSettings.language == "ur" && titleUr.isNotBlank()) titleUr else titleEn.ifBlank { titleUr },
+                caseNo = caseNo.ifBlank { "Manual" },
+                nextDateIso = parsedDate,
+                isUrdu = currentSettings.language == "ur",
+                has1hReminder = currentSettings.remind1HourBefore,
+                hearingHour = currentSettings.hearingTimeHour,
+                caseId = id,
+            )
+            emitMessage("Case added & hearing reminders scheduled.")
             onSaved(id)
         }
     }
@@ -493,7 +614,11 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             val allPending = repo.getAllActiveCasesSnapshot()
-                .filter { !it.status.contains("disposed", true) && it.uuid.isNotBlank() }
+                .filter {
+                    !it.status.contains("disposed", true) &&
+                        it.uuid.isNotBlank() &&
+                        !it.tag.equals("Sample", ignoreCase = true)
+                }
                 .sortedWith(compareBy<com.example.data.CaseEntity> { it.nextDate == null }.thenBy { it.nextDate ?: "9999-99-99" })
 
             if (allPending.isEmpty()) {
@@ -580,6 +705,47 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearChangeFlag(caseId: Long) {
         viewModelScope.launch { repo.clearChangedFlag(caseId) }
+    }
+
+    fun markCaseDateVerified(caseId: Long, effectiveDateIso: String) {
+        viewModelScope.launch {
+            repo.markCaseDateVerified(caseId, effectiveDateIso)
+            val isUrdu = settings.value.language == "ur"
+            emitMessage(
+                if (isUrdu) "تاریخ تصدیق شدہ نشان زد کر دی گئی"
+                else "Hearing date marked Verified.",
+            )
+        }
+    }
+
+    fun loadSampleCases() {
+        viewModelScope.launch {
+            val count = repo.seedSampleCases()
+            val isUrdu = settings.value.language == "ur"
+            if (count > 0) {
+                emitMessage(
+                    if (isUrdu) "$count نمونہ مقدمات شامل کیے گئے (سول، فوجداری، فیملی)"
+                    else "Loaded $count sample cases (Criminal/FIR, Civil, Family).",
+                )
+            } else {
+                emitMessage(
+                    if (isUrdu) "نمونہ مقدمات پہلے ہی موجود ہیں"
+                    else "Sample cases are already loaded.",
+                )
+            }
+        }
+    }
+
+    fun clearSampleCases() {
+        viewModelScope.launch {
+            repo.clearSampleCases()
+            rescheduleRemindersNow()
+            val isUrdu = settings.value.language == "ur"
+            emitMessage(
+                if (isUrdu) "نمونہ مقدمات ہٹا دیے گئے"
+                else "Sample cases removed.",
+            )
+        }
     }
 
     fun deleteCase(caseId: Long, onDeleted: () -> Unit) {
@@ -686,20 +852,41 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun shareImageCard(context: Context, item: CaseWithDetails, theme: CardTheme) {
+    fun shareImageCard(
+        context: Context,
+        item: CaseWithDetails,
+        theme: CardTheme,
+        mode: MessageLanguage = MessageLanguage.BILINGUAL,
+    ) {
         viewModelScope.launch {
             val lawyer = settings.value
             val bitmap = withContext(Dispatchers.Default) {
                 LawyerCardRenderer.renderCardBitmap(context, item, lawyer, theme)
             }
-            val caption = LawyerCardRenderer.buildPlainTextSummary(item, lawyer)
+            val caption = LawyerCardRenderer.buildPlainTextSummary(item, lawyer, mode = mode)
             LawyerCardRenderer.shareCardImage(context, bitmap, item.caseEntity.caseNo, caption)
         }
     }
 
-    fun shareTextSummary(context: Context, item: CaseWithDetails) {
-        val text = LawyerCardRenderer.buildPlainTextSummary(item, settings.value)
+    fun shareTextSummary(
+        context: Context,
+        item: CaseWithDetails,
+        mode: MessageLanguage = MessageLanguage.BILINGUAL,
+    ) {
+        val text = LawyerCardRenderer.buildPlainTextSummary(item, settings.value, mode = mode)
         LawyerCardRenderer.shareText(context, text)
+    }
+
+    fun shareVisitingCard(context: Context, theme: CardTheme) {
+        viewModelScope.launch {
+            val lawyer = settings.value
+            val caseCount = summary.value.stats.totalActive
+            val bitmap = withContext(Dispatchers.Default) {
+                LawyerCardRenderer.renderVisitingCardBitmap(context, lawyer, theme, caseCount)
+            }
+            val caption = LawyerCardRenderer.buildVisitingCardCaption(lawyer)
+            LawyerCardRenderer.shareVisitingCard(context, bitmap, caption)
+        }
     }
 
     suspend fun exportEncryptedBackup(password: String): Result<String> = withContext(Dispatchers.IO) {
@@ -749,6 +936,8 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         hash = 31 * hash + s.morningReminderMinute
         hash = 31 * hash + s.remind3DaysBefore.hashCode()
         hash = 31 * hash + s.remind7DaysBefore.hashCode()
+        hash = 31 * hash + s.remind1HourBefore.hashCode()
+        hash = 31 * hash + s.hearingTimeHour
         for (item in cases) {
             val c = item.caseEntity
             hash = 31 * hash + c.id.hashCode()
@@ -891,12 +1080,13 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                 ),
             )
         }
-        if (all.isNotEmpty() && CourtDate.isOlderThanHours(latestChecked, 24)) {
+        val hasOnlinePending = activePending.any { it.caseEntity.uuid.isNotBlank() && !it.isSample }
+        if (hasOnlinePending && CourtDate.isOlderThanHours(latestChecked, 24)) {
             alerts.add(
                 InternalAlert(
                     id = "stale_data",
-                    title = "Dates over 24h old",
-                    message = "Refresh pending cases to check for new dates from dsj.punjab.gov.pk.",
+                    title = "Dates over 24h old — verify",
+                    message = "Refresh online-linked cases (best-effort) or confirm manually with the court.",
                     severity = AlertSeverity.INFO,
                     actionLabel = "Refresh",
                     actionType = AlertAction.REFRESH_ALL,
@@ -939,16 +1129,33 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             if (filters.status != null && !c.status.equals(filters.status, true)) return@filter false
             if (filters.policeStation != null && !c.policeStation.equals(filters.policeStation, true)) return@filter false
             if (filters.category != null && !c.category.equals(filters.category, true)) return@filter false
+            if (filters.mainCategory != null || filters.subCategory != null) {
+                val parsedCat = CourtTaxonomy.parseCategory(c.category)
+                if (filters.mainCategory != null && !parsedCat.mainEn.equals(filters.mainCategory, true)) return@filter false
+                if (filters.subCategory != null && !parsedCat.subEn.equals(filters.subCategory, true)) return@filter false
+            }
             if (filters.tag != null && !c.tag.equals(filters.tag, true)) return@filter false
 
             if (filters.fromDateIso != null && (effDate == null || effDate < filters.fromDateIso)) return@filter false
             if (filters.toDateIso != null && (effDate == null || effDate > filters.toDateIso)) return@filter false
 
             if (searchQuery.isNotBlank()) {
+                val parsedCat = CourtTaxonomy.parseCategory(c.category)
+                val firCombined = if (c.firNo.isNotBlank() && c.firYear.isNotBlank()) "${c.firNo}/${c.firYear}" else c.firNo
                 val ok = UrduText.matchesQuery(
                     searchQuery,
                     c.caseNo,
                     c.firNo,
+                    c.firYear,
+                    firCombined,
+                    c.offence,
+                    c.category,
+                    parsedCat.mainEn,
+                    parsedCat.mainUr,
+                    parsedCat.subEn,
+                    parsedCat.subUr,
+                    c.stage,
+                    CourtTaxonomy.stageUrdu(c.stage),
                     c.titleEn,
                     c.titleUr,
                     c.clientName,
@@ -968,6 +1175,14 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             }.thenBy { it.effectiveNextDate(today) ?: "9999-99-99" },
         )
 
+        val categoryCounts = nonArchived
+            .mapNotNull { CourtTaxonomy.parseCategory(it.caseEntity.category).mainEn.takeIf { m -> m.isNotBlank() } }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedByDescending { it.value }
+            .map { it.key to it.value }
+
         return FilteredCasesSummary(
             allCases = all,
             filteredCases = filtered,
@@ -984,6 +1199,7 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                 latestCheckedAt = latestChecked,
             ),
             alerts = alerts,
+            categoryCounts = categoryCounts,
         )
     }
 }

@@ -46,6 +46,15 @@ interface DiaryDao {
     @Query("UPDATE cases SET causeListSerialNo = :serialNo, causeListDateIso = :dateIso WHERE id = :caseId")
     suspend fun updateCauseListSerial(caseId: Long, serialNo: Int, dateIso: String)
 
+    @Query("UPDATE cases SET verifiedAt = :verifiedAt, verifiedDateIso = :verifiedDateIso, syncNeedsVerification = 0 WHERE id = :caseId")
+    suspend fun markDateVerified(caseId: Long, verifiedAt: Long, verifiedDateIso: String)
+
+    @Query("UPDATE cases SET syncNeedsVerification = :needsVerification WHERE id = :caseId")
+    suspend fun setSyncNeedsVerification(caseId: Long, needsVerification: Boolean)
+
+    @Query("DELETE FROM cases WHERE tag = 'Sample' AND uuid = ''")
+    suspend fun deleteSampleCases()
+
     // Hearings
     @Query("SELECT * FROM hearings WHERE caseId = :caseId ORDER BY date DESC, srNo DESC")
     fun observeHearingsForCase(caseId: Long): Flow<List<HearingEntity>>
