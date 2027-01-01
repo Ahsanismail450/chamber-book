@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -36,7 +36,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -291,7 +291,7 @@ fun DiaryDistrictDropdown(
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             ),
             modifier = Modifier
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth()
                 .testTag(testTag),
         )
@@ -598,7 +598,7 @@ fun UpNextHeroCard(
                     border = BorderStroke(1.5.dp, wc.heroCardInk.copy(alpha = 0.45f)),
                     contentPadding = PaddingValues(horizontal = 14.dp),
                 ) {
-                    Icon(Icons.Default.ArrowForward, contentDescription = "Open case", tint = wc.heroCardInk, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Open case", tint = wc.heroCardInk, modifier = Modifier.size(18.dp))
                 }
             }
         }

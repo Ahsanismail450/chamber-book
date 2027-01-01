@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-apk:
-    name: Build Wakeel Diary APK
+    name: Build ChamberBook APK
     runs-on: ubuntu-latest
 
     permissions:
@@ -29,6 +29,20 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Ensure debug keystore exists
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew || true
 
@@ -38,13 +52,13 @@ jobs:
       - name: Rename APK for easy download
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/wakeel-diary-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/chamberbook-debug.apk
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: wakeel-diary-debug-apk
-          path: dist/wakeel-diary-debug.apk
+          name: chamberbook-debug-apk
+          path: dist/chamberbook-debug.apk
           retention-days: 30
 
       # Optional: Automatically attach APK to a GitHub Release when pushing a v* tag (e.g. git tag v1.0.0 && git push --tags)
@@ -52,7 +66,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/wakeel-diary-debug.apk
+          files: dist/chamberbook-debug.apk
           generate_release_notes: true
 
       # To build a signed Play Store Release APK/AAB later, add GitHub Secrets:

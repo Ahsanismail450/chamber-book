@@ -110,7 +110,7 @@ class DiaryRepository(
         val cached = dao.getCache(key)
         val isFresh = cached != null && (now - cached.fetchedAt) < SEVEN_DAYS_MS
         if (!forceRefresh && isFresh) {
-            parseStationsCache(cached!!.json)?.let {
+            parseStationsCache(cached.json)?.let {
                 if (it.isNotEmpty()) {
                     memoryStations[districtId] = cached.fetchedAt to it
                     return it
@@ -143,7 +143,7 @@ class DiaryRepository(
         val cached = dao.getCache(key)
         val isFresh = cached != null && (now - cached.fetchedAt) < SEVEN_DAYS_MS
         if (!forceRefresh && isFresh) {
-            parseJudgesCache(cached!!.json)?.let {
+            parseJudgesCache(cached.json)?.let {
                 if (it.isNotEmpty()) {
                     memoryJudges[districtId] = cached.fetchedAt to it
                     return it
