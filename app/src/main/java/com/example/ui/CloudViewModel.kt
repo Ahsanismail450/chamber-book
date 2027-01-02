@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.WakeelDiaryApp
+import com.example.ads.AdConfig
 import com.example.billing.EntitlementState
 import com.example.billing.PlanCode
 import com.example.cloud.AuthFlowResult
@@ -38,6 +39,7 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
     private val cloudRepo = container.cloudRepository
     private val localRepo = container.repository
     private val subManager = container.subscriptionManager
+    val adMobManager = container.adMobManager
 
     private val _currentUser = MutableStateFlow<FirebaseUser?>(null)
     val currentUser: StateFlow<FirebaseUser?> = _currentUser.asStateFlow()
@@ -59,6 +61,12 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _entitlement = MutableStateFlow(subManager.currentEntitlement())
     val entitlement: StateFlow<EntitlementState> = _entitlement.asStateFlow()
+
+    private val _entitlementSynced = MutableStateFlow(false)
+    val entitlementSynced: StateFlow<Boolean> = _entitlementSynced.asStateFlow()
+
+    private val _showAds = MutableStateFlow(false)
+    val showAds: StateFlow<Boolean> = _showAds.asStateFlow()
 
     private val _myPaymentRequests = MutableStateFlow<List<CloudPaymentRequest>>(emptyList())
     val myPaymentRequests: StateFlow<List<CloudPaymentRequest>> = _myPaymentRequests.asStateFlow()
@@ -110,6 +118,8 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                         cancelAllListeners()
                         localRepo.clearAuthorizedCacheOnSignOut(previousUid)
                         _entitlement.value = subManager.currentEntitlement()
+                        _entitlementSynced.value = false
+                        reconcileAdEligibility()
                         _isAdmin.value = false
                         _myPaymentRequests.value = emptyList()
                         _adminPaymentRequests.value = emptyList()
@@ -128,9 +138,26 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
         _authError.value = null
         if (user.uid != activeUid) {
             activeUid = user.uid
+            _entitlementSynced.value = false
+            reconcileAdEligibility()
             cancelAllListeners()
             onUserAuthenticated(user)
         }
+    }
+
+    private fun reconcileAdEligibility() {
+        val user = _currentUser.value
+        val allowed = AdConfig.shouldShowAds(
+            isAuthenticated = user != null,
+            entitlementSynced = _entitlementSynced.value,
+            entitlement = _entitlement.value,
+        )
+        _showAds.value = allowed
+        adMobManager.updateEligibility(allowed = allowed, ownerUid = user?.uid)
+    }
+
+    fun emitNotice(message: String) {
+        viewModelScope.launch { _toastMessage.emit(message) }
     }
 
     fun tryAutoSignIn(context: Context) {
@@ -190,6 +217,9 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
             activeUid = null
             localRepo.clearAuthorizedCacheOnSignOut(outgoingUid)
             _entitlement.value = subManager.currentEntitlement()
+            _entitlementSynced.value = false
+            _showAds.value = false
+            adMobManager.updateEligibility(allowed = false, ownerUid = null)
             _syncSummary.value = CloudSyncSummary()
             AuthHelper.signOut(context)
             _toastMessage.emit("Signed out safely. Server-synced cache cleared from this device.")
@@ -261,6 +291,8 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                         .firstOrNull()?.code
                     if (code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                         _entitlement.value = subManager.currentEntitlement()
+                        _entitlementSynced.value = false
+                        reconcileAdEligibility()
                     }
                     if (code != null) _toastMessage.emit("Subscription sync error: ${code.name}")
                 }
@@ -272,6 +304,8 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                         seatLimit = sub?.seatLimit ?: 1,
                     )
                     _entitlement.value = evaluated
+                    _entitlementSynced.value = true
+                    reconcileAdEligibility()
                     localRepo.updateSettings {
                         it.copy(
                             serverPlanCode = evaluated.planCode.code,
@@ -363,6 +397,8 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                     _entitlement.value = subManager.currentEntitlement()
+                    _entitlementSynced.value = false
+                    reconcileAdEligibility()
                 }
                 _syncSummary.update { it.copy(isSyncing = false, errorMessage = msg) }
                 if (!silent) _toastMessage.emit(msg)
@@ -464,5 +500,6 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         super.onCleared()
         cancelAllListeners()
+        adMobManager.clearAdState()
     }
 }

@@ -52,6 +52,7 @@ fun CalendarScreen(
     settings: SettingsEntity,
     initialSelectedDateIso: String? = null,
     onOpenCase: (Long) -> Unit,
+    adSlot: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val wc = WakeelColors
@@ -292,6 +293,12 @@ fun CalendarScreen(
                         todayIso = todayIso,
                         onClick = { onOpenCase(item.caseEntity.id) },
                     )
+                }
+            }
+
+            if (adSlot != null) {
+                item(key = "sponsored_footer", contentType = "ad") {
+                    adSlot()
                 }
             }
 

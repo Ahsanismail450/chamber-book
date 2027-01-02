@@ -123,6 +123,9 @@ data class EntitlementState(
         get() = status == SubscriptionStatus.PRO_ACTIVE ||
             status == SubscriptionStatus.CHAMBER_ACTIVE ||
             status == SubscriptionStatus.GRACE_PERIOD
+
+    val showAds: Boolean
+        get() = !isPaidActive
 }
 
 class SubscriptionManager {

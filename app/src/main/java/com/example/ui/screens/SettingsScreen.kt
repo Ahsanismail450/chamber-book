@@ -152,6 +152,8 @@ fun SettingsScreen(
     onOpenAdmin: () -> Unit = {},
     onSignOut: () -> Unit = {},
     showBackButton: Boolean = false,
+    adBannerSlot: (@Composable () -> Unit)? = null,
+    rewardedPerkSlot: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val wc = WakeelColors
@@ -303,6 +305,9 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Sign out", maxLines = 1)
                         }
+                    }
+                    if (rewardedPerkSlot != null) {
+                        rewardedPerkSlot()
                     }
                     if (isAdmin) {
                         OutlinedButton(
@@ -631,6 +636,12 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .testTag("open_plans_card"),
                     )
+                }
+            }
+
+            if (adBannerSlot != null) {
+                item(key = "settings_ad_footer") {
+                    adBannerSlot()
                 }
             }
 

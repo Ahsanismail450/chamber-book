@@ -76,6 +76,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.ads.AdBannerCard
+import com.example.ads.RewardedPerkCard
 import com.example.notifications.HearingReminderReceiver
 import com.example.ui.CloudViewModel
 import com.example.ui.DiaryViewModel
@@ -191,6 +193,7 @@ fun WakeelDiaryRoot(
     val currentUser by cloudVm.currentUser.collectAsStateWithLifecycle()
     val isAdmin by cloudVm.isAdmin.collectAsStateWithLifecycle()
     val liveEntitlement by cloudVm.entitlement.collectAsStateWithLifecycle()
+    val showAds by cloudVm.showAds.collectAsStateWithLifecycle()
     val syncSummary by cloudVm.syncSummary.collectAsStateWithLifecycle()
     val myPaymentRequests by cloudVm.myPaymentRequests.collectAsStateWithLifecycle()
     val adminPaymentRequests by cloudVm.adminPaymentRequests.collectAsStateWithLifecycle()
@@ -343,6 +346,18 @@ fun WakeelDiaryRoot(
                             liveEntitlement.isPaidActive -> "PRO"
                             else -> ""
                         },
+                        adSlot = if (showAds) {
+                            {
+                                AdBannerCard(
+                                    showAds = showAds,
+                                    adMobManager = cloudVm.adMobManager,
+                                    placementKey = "home_footer",
+                                    ownerUid = currentUser?.uid.orEmpty(),
+                                    isUrdu = isUrdu,
+                                    onRemoveAds = { navController.navigate(AppRoutes.PLANS) },
+                                )
+                            }
+                        } else null,
                     )
                 }
 
@@ -352,6 +367,18 @@ fun WakeelDiaryRoot(
                         settings = settings,
                         initialSelectedDateIso = initialCalendarDate,
                         onOpenCase = { id -> navController.navigate(AppRoutes.caseDetail(id)) },
+                        adSlot = if (showAds) {
+                            {
+                                AdBannerCard(
+                                    showAds = showAds,
+                                    adMobManager = cloudVm.adMobManager,
+                                    placementKey = "calendar_footer",
+                                    ownerUid = currentUser?.uid.orEmpty(),
+                                    isUrdu = isUrdu,
+                                    onRemoveAds = { navController.navigate(AppRoutes.PLANS) },
+                                )
+                            }
+                        } else null,
                     )
                 }
 
@@ -469,6 +496,33 @@ fun WakeelDiaryRoot(
                         onOpenAdmin = { navController.navigate(AppRoutes.ADMIN) },
                         onSignOut = { cloudVm.signOut(context) },
                         showBackButton = false,
+                        adBannerSlot = if (showAds) {
+                            {
+                                AdBannerCard(
+                                    showAds = showAds,
+                                    adMobManager = cloudVm.adMobManager,
+                                    placementKey = "settings_footer",
+                                    ownerUid = currentUser?.uid.orEmpty(),
+                                    isUrdu = isUrdu,
+                                    onRemoveAds = { navController.navigate(AppRoutes.PLANS) },
+                                )
+                            }
+                        } else null,
+                        rewardedPerkSlot = if (showAds) {
+                            {
+                                RewardedPerkCard(
+                                    showAds = showAds,
+                                    adMobManager = cloudVm.adMobManager,
+                                    isUrdu = isUrdu,
+                                    onRewardEarned = {
+                                        cloudVm.emitNotice("Thanks! Starting your bonus court & cloud refresh.")
+                                        vm.refreshAllPendingCases()
+                                        cloudVm.syncNow(silent = true)
+                                    },
+                                    onMessage = { msg -> cloudVm.emitNotice(msg) },
+                                )
+                            }
+                        } else null,
                     )
                 }
 

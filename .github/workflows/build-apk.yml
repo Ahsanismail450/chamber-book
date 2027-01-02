@@ -110,7 +110,15 @@ jobs:
         run: chmod +x gradlew || true
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+          ADMOB_REWARDED_UNIT_ID: ${{ secrets.ADMOB_REWARDED_UNIT_ID }}
+        run: |
+          if [ -z "$ADMOB_APP_ID" ]; then
+            echo "No ADMOB_APP_ID secret set — building with official Google AdMob TEST IDs."
+          fi
+          ./gradlew :app:assembleDebug --no-daemon
 
       - name: Rename APK for easy download
         run: |

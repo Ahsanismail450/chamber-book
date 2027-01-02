@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import com.example.ads.AdMobManager
 import com.example.billing.SubscriptionManager
 import com.example.cloud.CloudRepository
 import com.example.data.DiaryRepository
@@ -16,6 +17,7 @@ class AppContainer(private val application: Application) {
     val repository: DiaryRepository = DiaryRepository(database.diaryDao(), apiClient)
     val reminderScheduler: ReminderScheduler = ReminderScheduler(application)
     val subscriptionManager: SubscriptionManager = SubscriptionManager()
+    val adMobManager: AdMobManager = AdMobManager(application)
     val firestore: FirebaseFirestore? by lazy {
         runCatching {
             if (FirebaseApp.getApps(application).isEmpty()) return@runCatching null

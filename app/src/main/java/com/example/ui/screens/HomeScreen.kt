@@ -117,6 +117,7 @@ fun HomeScreen(
     onSendTestPush: () -> Unit,
     signedInDisplayName: String = "",
     planBadgeLabel: String = "",
+    adSlot: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val wc = WakeelColors
@@ -690,6 +691,12 @@ fun HomeScreen(
                             onClick = { onOpenCase(item.caseEntity.id) },
                         )
                     }
+                }
+            }
+
+            if (adSlot != null) {
+                item(key = "sponsored_footer", contentType = "ad") {
+                    adSlot()
                 }
             }
 
