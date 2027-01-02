@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CacheEntity::class,
         SettingsEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class WakeelDatabase : RoomDatabase() {
@@ -51,13 +51,30 @@ abstract class WakeelDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cases ADD COLUMN remoteId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE cases ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE cases ADD COLUMN deletedAt INTEGER")
+                db.execSQL("ALTER TABLE cases ADD COLUMN syncStatus TEXT NOT NULL DEFAULT 'PENDING'")
+                db.execSQL("ALTER TABLE hearings ADD COLUMN remoteId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE hearings ADD COLUMN updatedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE hearings ADD COLUMN syncStatus TEXT NOT NULL DEFAULT 'PENDING'")
+                db.execSQL("ALTER TABLE settings ADD COLUMN cloudSyncEnabled INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE settings ADD COLUMN lastCloudSyncAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE settings ADD COLUMN serverPlanCode TEXT NOT NULL DEFAULT 'FREE'")
+                db.execSQL("ALTER TABLE settings ADD COLUMN serverPlanExpiresAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE settings ADD COLUMN serverSeatLimit INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
         fun getInstance(context: Context): WakeelDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     WakeelDatabase::class.java,
                     "wakeel_diary.db",
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration(true)
                     .build()
                     .also { instance = it }

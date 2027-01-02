@@ -419,6 +419,15 @@ class DiaryRepository(
         }
     }
 
+    suspend fun fetchCauseListData(
+        courtId: Int,
+        dateIso: String,
+        districtId: Int,
+        captchaAnswer: String,
+    ): NetworkResult<CauseListData> {
+        return api.fetchCauseList(courtId, dateIso, districtId, captchaAnswer)
+    }
+
     suspend fun updateLawyerFields(
         caseId: Long,
         clientName: String,
@@ -439,6 +448,8 @@ class DiaryRepository(
                 feeNote = feeNote.trim(),
                 tag = tag.trim(),
                 archived = archived,
+                updatedAt = System.currentTimeMillis(),
+                syncStatus = "PENDING",
             ),
         )
     }
@@ -446,11 +457,54 @@ class DiaryRepository(
     suspend fun clearChangedFlag(caseId: Long) = dao.clearChangedFlag(caseId)
 
     suspend fun markCaseDateVerified(caseId: Long, effectiveDateIso: String) {
+        val now = System.currentTimeMillis()
         dao.markDateVerified(
             caseId = caseId,
-            verifiedAt = System.currentTimeMillis(),
+            verifiedAt = now,
             verifiedDateIso = effectiveDateIso,
         )
+        val current = dao.getCaseById(caseId)
+        if (current != null) {
+            dao.updateCase(current.copy(updatedAt = now, syncStatus = "PENDING"))
+        }
+    }
+
+    suspend fun getPendingSyncCases(): List<CaseEntity> = dao.getPendingSyncCases()
+
+    suspend fun getHearingsForCaseSnapshot(caseId: Long): List<HearingEntity> =
+        dao.getHearingsForCaseSnapshot(caseId)
+
+    suspend fun markCaseSynced(caseId: Long, remoteId: String, updatedAt: Long) {
+        dao.markCaseSynced(caseId, remoteId, updatedAt)
+    }
+
+    suspend fun upsertFromCloudPull(incoming: CaseEntity, incomingHearings: List<HearingEntity>) {
+        val existing = dao.findCase(incoming.districtId, incoming.caseNo)
+        if (existing != null) {
+            if (existing.syncStatus == "PENDING" && existing.updatedAt > incoming.updatedAt) {
+                return
+            }
+            val merged = incoming.copy(
+                id = existing.id,
+                syncStatus = "SYNCED",
+                clientName = incoming.clientName.ifBlank { existing.clientName },
+                clientPhone = incoming.clientPhone.ifBlank { existing.clientPhone },
+                mySide = incoming.mySide.ifBlank { existing.mySide },
+                notes = incoming.notes.ifBlank { existing.notes },
+                feeNote = incoming.feeNote.ifBlank { existing.feeNote },
+                tag = incoming.tag.ifBlank { existing.tag },
+            )
+            dao.updateCase(merged)
+            if (incomingHearings.isNotEmpty()) {
+                dao.deleteHearingsForCase(existing.id)
+                dao.insertHearings(incomingHearings.map { it.copy(id = 0L, caseId = existing.id, syncStatus = "SYNCED") })
+            }
+        } else {
+            val newId = dao.insertCase(incoming.copy(id = 0L, syncStatus = "SYNCED"))
+            if (incomingHearings.isNotEmpty()) {
+                dao.insertHearings(incomingHearings.map { it.copy(id = 0L, caseId = newId, syncStatus = "SYNCED") })
+            }
+        }
     }
 
     suspend fun clearSampleCases() = dao.deleteSampleCases()
@@ -730,6 +784,8 @@ class DiaryRepository(
             feeNote = existing.feeNote,
             tag = existing.tag,
             archived = existing.archived,
+            updatedAt = checkedAt,
+            syncStatus = "PENDING",
         )
     }
 

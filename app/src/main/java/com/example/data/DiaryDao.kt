@@ -55,6 +55,15 @@ interface DiaryDao {
     @Query("DELETE FROM cases WHERE tag = 'Sample' AND uuid = ''")
     suspend fun deleteSampleCases()
 
+    @Query("SELECT * FROM cases WHERE syncStatus != 'SYNCED' AND NOT (tag = 'Sample' AND uuid = '')")
+    suspend fun getPendingSyncCases(): List<CaseEntity>
+
+    @Query("UPDATE cases SET remoteId = :remoteId, syncStatus = 'SYNCED', updatedAt = :updatedAt WHERE id = :caseId")
+    suspend fun markCaseSynced(caseId: Long, remoteId: String, updatedAt: Long)
+
+    @Query("SELECT * FROM hearings WHERE caseId = :caseId ORDER BY date DESC, srNo DESC")
+    suspend fun getHearingsForCaseSnapshot(caseId: Long): List<HearingEntity>
+
     // Hearings
     @Query("SELECT * FROM hearings WHERE caseId = :caseId ORDER BY date DESC, srNo DESC")
     fun observeHearingsForCase(caseId: Long): Flow<List<HearingEntity>>

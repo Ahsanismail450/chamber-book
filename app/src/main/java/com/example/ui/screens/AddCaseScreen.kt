@@ -49,7 +49,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.core.CourtDate
 import com.example.data.SettingsEntity
+import com.example.network.CauseListRow
 import com.example.network.SearchResultRow
+import com.example.ui.components.CauseListImportPanel
 import com.example.ui.components.DiaryCaptchaCard
 import com.example.ui.components.DiaryCard
 import com.example.ui.components.DiaryDistrictDropdown
@@ -66,14 +68,20 @@ import com.example.ui.theme.WakeelColors
 fun AddCaseScreen(
     uiState: AddCaseUiState,
     settings: SettingsEntity,
+    existingCaseNos: Set<String> = emptySet(),
     onPrepare: () -> Unit,
     onDistrictSelected: (Int) -> Unit,
     onReloadCaptcha: () -> Unit,
     onResetSession: () -> Unit,
+    onReloadJudges: (Int) -> Unit = {},
     onSearchOnline: (String, String, String, String, String) -> Unit,
     onSaveSearchResult: (SearchResultRow, String, String, String, (Long) -> Unit) -> Unit,
+    onFetchCauseList: (districtId: Int, courtId: Int, dateIso: String, captchaAnswer: String) -> Unit = { _, _, _, _ -> },
+    onClearFetchedCauseList: () -> Unit = {},
+    onImportCauseListCases: (rows: List<CauseListRow>, districtId: Int, onComplete: (Int, Long?) -> Unit) -> Unit = { _, _, _ -> },
     onSaveManualCase: (Int, String, String, String, String, String, String, String, String, String, String, String, String, String, String, String, (Long) -> Unit) -> Unit,
     onCaseSaved: (Long) -> Unit,
+    onBulkCasesSaved: (Int, Long?) -> Unit = { _, lastId -> if (lastId != null) onCaseSaved(lastId) },
     modifier: Modifier = Modifier,
 ) {
     val wc = WakeelColors
@@ -166,14 +174,23 @@ fun AddCaseScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        listOf("By Case No." to 0, "By FIR Number" to 1).forEach { (label, idx) ->
+                        listOf(
+                            Triple(if (isUrdu) "کیس نمبر" else "Case No.", 0, "search_by_caseno_tab"),
+                            Triple(if (isUrdu) "ایف آئی آر" else "FIR No.", 1, "search_by_fir_tab"),
+                            Triple(if (isUrdu) "کاز لسٹ" else "Court List", 2, "search_by_court_list_tab"),
+                        ).forEach { (label, idx, tag) ->
                             val selected = searchMode == idx
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
-                                    .clickable { searchMode = idx }
-                                    .testTag(if (idx == 0) "search_by_caseno_tab" else "search_by_fir_tab"),
+                                    .clickable {
+                                        searchMode = idx
+                                        if (idx == 2 && uiState.judges.isEmpty()) {
+                                            onReloadJudges(uiState.selectedDistrictId)
+                                        }
+                                    }
+                                    .testTag(tag),
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (selected) wc.activeChipBg else MaterialTheme.colorScheme.surface,
                                 border = BorderStroke(1.dp, if (selected) wc.activeChipBorder else MaterialTheme.colorScheme.outline),
@@ -181,8 +198,11 @@ fun AddCaseScreen(
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
                                         text = label,
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        ),
                                         color = if (selected) wc.activeChipText else MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
                                     )
                                 }
                             }
@@ -190,141 +210,159 @@ fun AddCaseScreen(
                     }
                 }
 
-                if (searchMode == 0) {
+                if (searchMode == 2) {
                     item {
-                        Text("2. Case number", style = MaterialTheme.typography.labelLarge)
-                        Spacer(modifier = Modifier.height(6.dp))
-                        OutlinedTextField(
-                            value = caseNoInput,
-                            onValueChange = { caseNoInput = it },
-                            placeholder = { Text("e.g. 299453326") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().testTag("case_no_input"),
+                        CauseListImportPanel(
+                            uiState = uiState,
+                            existingCaseNos = existingCaseNos,
+                            isUrdu = isUrdu,
+                            onReloadCaptcha = onReloadCaptcha,
+                            onResetSession = onResetSession,
+                            onReloadJudges = onReloadJudges,
+                            onFetchCauseList = onFetchCauseList,
+                            onClearFetchedList = onClearFetchedCauseList,
+                            onImportSelected = { rows, districtId ->
+                                onImportCauseListCases(rows, districtId, onBulkCasesSaved)
+                            },
                         )
                     }
                 } else {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                OutlinedTextField(
-                                    value = firNoInput,
-                                    onValueChange = { firNoInput = it },
-                                    label = { Text("FIR No.") },
-                                    placeholder = { Text("968") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(1f),
-                                )
-                                OutlinedTextField(
-                                    value = firYearInput,
-                                    onValueChange = { firYearInput = it },
-                                    label = { Text("Year") },
-                                    placeholder = { Text("2026") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                    singleLine = true,
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.weight(0.75f),
-                                )
-                            }
-                            ExposedDropdownMenuBox(
-                                expanded = stationExpanded,
-                                onExpandedChange = { stationExpanded = !stationExpanded },
-                            ) {
-                                OutlinedTextField(
-                                    value = selectedStationName.ifEmpty {
-                                        if (uiState.isLoadingStations) "Loading police stations..." else "Select Police Station"
-                                    },
-                                    onValueChange = {},
-                                    readOnly = true,
-                                    label = { Text("Police Station") },
-                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = stationExpanded) },
-                                    shape = RoundedCornerShape(14.dp),
-                                    modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
-                                )
-                                ExposedDropdownMenu(expanded = stationExpanded, onDismissRequest = { stationExpanded = false }) {
-                                    uiState.policeStations.forEach { ps ->
-                                        DropdownMenuItem(
-                                            text = { Text(ps.nameEng) },
-                                            onClick = {
-                                                selectedStationId = ps.id.toString()
-                                                selectedStationName = ps.nameEng
-                                                stationExpanded = false
-                                            },
-                                        )
+                    if (searchMode == 0) {
+                        item {
+                            Text("2. Case number", style = MaterialTheme.typography.labelLarge)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            OutlinedTextField(
+                                value = caseNoInput,
+                                onValueChange = { caseNoInput = it },
+                                placeholder = { Text("e.g. 299453326") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().testTag("case_no_input"),
+                            )
+                        }
+                    } else {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedTextField(
+                                        value = firNoInput,
+                                        onValueChange = { firNoInput = it },
+                                        label = { Text("FIR No.") },
+                                        placeholder = { Text("968") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    OutlinedTextField(
+                                        value = firYearInput,
+                                        onValueChange = { firYearInput = it },
+                                        label = { Text("Year") },
+                                        placeholder = { Text("2026") },
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(0.75f),
+                                    )
+                                }
+                                ExposedDropdownMenuBox(
+                                    expanded = stationExpanded,
+                                    onExpandedChange = { stationExpanded = !stationExpanded },
+                                ) {
+                                    OutlinedTextField(
+                                        value = selectedStationName.ifEmpty {
+                                            if (uiState.isLoadingStations) "Loading police stations..." else "Select Police Station"
+                                        },
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = { Text("Police Station") },
+                                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = stationExpanded) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+                                    )
+                                    ExposedDropdownMenu(expanded = stationExpanded, onDismissRequest = { stationExpanded = false }) {
+                                        uiState.policeStations.forEach { ps ->
+                                            DropdownMenuItem(
+                                                text = { Text(ps.nameEng) },
+                                                onClick = {
+                                                    selectedStationId = ps.id.toString()
+                                                    selectedStationName = ps.nameEng
+                                                    stationExpanded = false
+                                                },
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
 
-                item {
-                    DiaryCaptchaCard(
-                        title = "3. Verify court captcha",
-                        question = uiState.captchaQuestion,
-                        isLoading = uiState.isLoadingCaptcha,
-                        answer = captchaInput,
-                        onAnswerChange = { captchaInput = it },
-                        hasActiveSession = uiState.hasActiveSession,
-                        cookieCount = uiState.cookieCount,
-                        onReload = {
-                            captchaInput = ""
-                            onReloadCaptcha()
-                        },
-                        onResetSession = {
-                            captchaInput = ""
-                            onResetSession()
-                        },
-                    )
-                }
-
-                uiState.errorMessage?.let { err ->
                     item {
-                        DiaryNoticeBanner(text = err, tone = DiaryNoticeTone.DANGER)
+                        DiaryCaptchaCard(
+                            title = "3. Verify court captcha",
+                            question = uiState.captchaQuestion,
+                            isLoading = uiState.isLoadingCaptcha,
+                            answer = captchaInput,
+                            onAnswerChange = { captchaInput = it },
+                            hasActiveSession = uiState.hasActiveSession,
+                            cookieCount = uiState.cookieCount,
+                            onReload = {
+                                captchaInput = ""
+                                onReloadCaptcha()
+                            },
+                            onResetSession = {
+                                captchaInput = ""
+                                onResetSession()
+                            },
+                        )
                     }
-                }
 
-                item {
-                    DiaryPrimaryButton(
-                        text = "Find my case",
-                        loadingText = if (uiState.isSavingDetail) "Fetching full history..." else "Searching court portal...",
-                        isLoading = uiState.isSearching || uiState.isSavingDetail,
-                        onClick = {
-                            if (searchMode == 0) {
-                                onSearchOnline(caseNoInput, "", "", "", captchaInput)
-                            } else {
-                                onSearchOnline("", firNoInput, firYearInput, selectedStationId, captchaInput)
-                            }
-                        },
-                        modifier = Modifier.testTag("search_case_button"),
-                    )
-                }
-
-                item {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        TextButton(onClick = { entryMode = 1 }) {
-                            Text("Court website offline? Add manually from register")
-                        }
-                    }
-                }
-
-                uiState.searchResults?.let { rows ->
-                    if (rows.isNotEmpty()) {
+                    uiState.errorMessage?.let { err ->
                         item {
-                            Text("Tap your case to save it:", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            DiaryNoticeBanner(text = err, tone = DiaryNoticeTone.DANGER)
                         }
-                        items(rows) { row ->
-                            DiaryCard(
-                                borderColor = wc.accent,
-                                onClick = { pendingPickRow = row },
-                            ) {
-                                Text(row.titleEn, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-                                Text("Case #${row.caseNo} · ${row.category} · ${row.firInfo}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text("${row.judgeName} ${row.judgeDesignation}", style = MaterialTheme.typography.bodySmall)
-                                Text("${row.stage} · ${row.nextOrDecisionDateRaw}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+
+                    item {
+                        DiaryPrimaryButton(
+                            text = "Find my case",
+                            loadingText = if (uiState.isSavingDetail) "Fetching full history..." else "Searching court portal...",
+                            isLoading = uiState.isSearching || uiState.isSavingDetail,
+                            onClick = {
+                                if (searchMode == 0) {
+                                    onSearchOnline(caseNoInput, "", "", "", captchaInput)
+                                } else {
+                                    onSearchOnline("", firNoInput, firYearInput, selectedStationId, captchaInput)
+                                }
+                            },
+                            modifier = Modifier.testTag("search_case_button"),
+                        )
+                    }
+
+                    item {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = { entryMode = 1 }) {
+                                Text("Court website offline? Add manually from register")
+                            }
+                        }
+                    }
+
+                    uiState.searchResults?.let { rows ->
+                        if (rows.isNotEmpty()) {
+                            item {
+                                Text("Tap your case to save it:", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            }
+                            items(rows) { row ->
+                                DiaryCard(
+                                    borderColor = wc.accent,
+                                    onClick = { pendingPickRow = row },
+                                ) {
+                                    Text(row.titleEn, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                                    Text("Case #${row.caseNo} · ${row.category} · ${row.firInfo}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("${row.judgeName} ${row.judgeDesignation}", style = MaterialTheme.typography.bodySmall)
+                                    Text("${row.stage} · ${row.nextOrDecisionDateRaw}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                }
                             }
                         }
                     }

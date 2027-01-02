@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -114,6 +115,8 @@ fun HomeScreen(
     onShareImage: (CaseWithDetails, CardTheme, MessageLanguage) -> Unit,
     onShareText: (CaseWithDetails, MessageLanguage) -> Unit,
     onSendTestPush: () -> Unit,
+    signedInDisplayName: String = "",
+    planBadgeLabel: String = "",
     modifier: Modifier = Modifier,
 ) {
     val wc = WakeelColors
@@ -151,17 +154,68 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    if (isUrdu) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Text(text = "میری ڈائری", style = UrduHeaderStyle, color = Color.White)
+                val lawyerHeaderTitle = remember(settings.lawyerName, signedInDisplayName, isUrdu) {
+                    val raw = settings.lawyerName.ifBlank { signedInDisplayName }.trim()
+                    when {
+                        raw.isBlank() && isUrdu -> "میری ڈائری"
+                        raw.isBlank() -> "My Hearings"
+                        raw.startsWith("Adv.", ignoreCase = true) ||
+                            raw.startsWith("Adv ", ignoreCase = true) ||
+                            raw.startsWith("ایڈووکیٹ") -> raw
+                        isUrdu -> raw
+                        else -> "Adv. $raw"
+                    }
+                }
+                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (isUrdu && settings.lawyerName.isBlank() && signedInDisplayName.isBlank()) {
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                Text(
+                                    text = lawyerHeaderTitle,
+                                    style = UrduHeaderStyle,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = lawyerHeaderTitle,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 21.sp,
+                                    lineHeight = 25.sp,
+                                    letterSpacing = (-0.3).sp,
+                                ),
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
                         }
-                    } else {
-                        Text(
-                            text = "My hearings",
-                            style = MaterialTheme.typography.displaySmall,
-                            color = Color.White,
-                        )
+                        if (planBadgeLabel.isNotBlank() && !planBadgeLabel.equals("FREE", ignoreCase = true)) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = ChamberGold.copy(alpha = 0.22f),
+                                border = BorderStroke(1.dp, ChamberGold.copy(alpha = 0.65f)),
+                            ) {
+                                Text(
+                                    text = planBadgeLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = ChamberGold,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
                     }
                     Text(
                         text = "${CourtDate.formatFriendlyDate(todayIso, includeYear = false, isUrdu = isUrdu)} · ${
@@ -169,6 +223,8 @@ fun HomeScreen(
                         }${CourtDate.formatCheckedTimestamp(summary.stats.latestCheckedAt, isUrdu)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 

@@ -1,0 +1,366 @@
+package com.example.ui
+
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.WakeelDiaryApp
+import com.example.billing.EntitlementState
+import com.example.billing.PlanCode
+import com.example.cloud.AuthHelper
+import com.example.cloud.CloudPaymentRequest
+import com.example.cloud.CloudSubscription
+import com.example.cloud.CloudSyncSummary
+import com.example.cloud.CloudUserProfile
+import com.example.cloud.PaymentMethod
+import com.example.data.SettingsEntity
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Manages Firebase Auth session, Firestore subscriptions/entitlements, manual payment proof
+ * requests, Admin Dashboard streams, and offline-first Room <-> Firestore synchronization.
+ */
+class CloudViewModel(application: Application) : AndroidViewModel(application) {
+    private val container = (application as WakeelDiaryApp).container
+    private val cloudRepo = container.cloudRepository
+    private val localRepo = container.repository
+    private val subManager = container.subscriptionManager
+
+    private val _currentUser = MutableStateFlow<FirebaseUser?>(null)
+    val currentUser: StateFlow<FirebaseUser?> = _currentUser.asStateFlow()
+
+    private val _authInitialized = MutableStateFlow(false)
+    val authInitialized: StateFlow<Boolean> = _authInitialized.asStateFlow()
+
+    private val _authLoading = MutableStateFlow(false)
+    val authLoading: StateFlow<Boolean> = _authLoading.asStateFlow()
+
+    private val _authError = MutableStateFlow<String?>(null)
+    val authError: StateFlow<String?> = _authError.asStateFlow()
+
+    private val _isAdmin = MutableStateFlow(false)
+    val isAdmin: StateFlow<Boolean> = _isAdmin.asStateFlow()
+
+    private val _entitlement = MutableStateFlow(subManager.currentEntitlement())
+    val entitlement: StateFlow<EntitlementState> = _entitlement.asStateFlow()
+
+    private val _myPaymentRequests = MutableStateFlow<List<CloudPaymentRequest>>(emptyList())
+    val myPaymentRequests: StateFlow<List<CloudPaymentRequest>> = _myPaymentRequests.asStateFlow()
+
+    private val _adminPaymentRequests = MutableStateFlow<List<CloudPaymentRequest>>(emptyList())
+    val adminPaymentRequests: StateFlow<List<CloudPaymentRequest>> = _adminPaymentRequests.asStateFlow()
+
+    private val _adminUsers = MutableStateFlow<List<CloudUserProfile>>(emptyList())
+    val adminUsers: StateFlow<List<CloudUserProfile>> = _adminUsers.asStateFlow()
+
+    private val _adminSubscriptions = MutableStateFlow<Map<String, CloudSubscription>>(emptyMap())
+    val adminSubscriptions: StateFlow<Map<String, CloudSubscription>> = _adminSubscriptions.asStateFlow()
+
+    private val _syncSummary = MutableStateFlow(CloudSyncSummary())
+    val syncSummary: StateFlow<CloudSyncSummary> = _syncSummary.asStateFlow()
+
+    private val _toastMessage = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val toastMessage: SharedFlow<String> = _toastMessage.asSharedFlow()
+
+    private var userStreamJobs: List<Job> = emptyList()
+    private var adminStreamJobs: List<Job> = emptyList()
+    private var activeUid: String? = null
+
+    init {
+        viewModelScope.launch {
+            val cachedSettings = localRepo.getSettings()
+            _entitlement.value = subManager.evaluate(
+                planCodeRaw = cachedSettings.serverPlanCode,
+                serverStatus = "ACTIVE",
+                expiresAtMillis = cachedSettings.serverPlanExpiresAt,
+                seatLimit = cachedSettings.serverSeatLimit,
+            )
+            _syncSummary.update { it.copy(lastSyncAtMillis = cachedSettings.lastCloudSyncAt) }
+        }
+
+        viewModelScope.launch {
+            AuthHelper.authStateFlow().collect { user ->
+                _currentUser.value = user
+                _authInitialized.value = true
+                if (user?.uid != activeUid) {
+                    activeUid = user?.uid
+                    cancelAllListeners()
+                    if (user != null) {
+                        onUserAuthenticated(user)
+                    } else {
+                        _isAdmin.value = false
+                        _myPaymentRequests.value = emptyList()
+                        _adminPaymentRequests.value = emptyList()
+                        _adminUsers.value = emptyList()
+                        _adminSubscriptions.value = emptyMap()
+                    }
+                }
+            }
+        }
+    }
+
+    fun tryAutoSignIn(context: Context) {
+        viewModelScope.launch {
+            if (_currentUser.value != null) return@launch
+            AuthHelper.attemptAutoSignIn(context)
+        }
+    }
+
+    fun signInWithGoogle(context: Context) {
+        viewModelScope.launch {
+            _authLoading.value = true
+            _authError.value = null
+            AuthHelper.onGoogleSignInClicked(context)
+                .onSuccess {
+                    _authError.value = null
+                }
+                .onFailure { err ->
+                    val msg = err.message ?: "Google Sign-In failed."
+                    if (!msg.equals("Sign-in cancelled.", ignoreCase = true)) {
+                        _authError.value = msg
+                    }
+                }
+            _authLoading.value = false
+        }
+    }
+
+    fun signOut(context: Context) {
+        viewModelScope.launch {
+            cancelAllListeners()
+            activeUid = null
+            AuthHelper.signOut(context)
+            _toastMessage.emit("Signed out safely. Offline diary remains on this device.")
+        }
+    }
+
+    private fun onUserAuthenticated(user: FirebaseUser) {
+        viewModelScope.launch {
+            val localSettings = localRepo.getSettings()
+            val profileResult = cloudRepo.ensureUserProfile(user, localSettings)
+            profileResult.onSuccess { profile ->
+                // Populate lawyerName automatically on first sign-in if local profile is blank
+                if (localSettings.lawyerName.isBlank()) {
+                    val autoName = profile.lawyerName.ifBlank { user.displayName.orEmpty() }
+                    if (autoName.isNotBlank()) {
+                        localRepo.updateSettings {
+                            it.copy(
+                                lawyerName = autoName,
+                                lawyerEmail = it.lawyerEmail.ifBlank { user.email.orEmpty() },
+                                chamberName = it.chamberName.ifBlank { profile.chamberName },
+                                barLicenseNo = it.barLicenseNo.ifBlank { profile.barCouncilNo },
+                                lawyerCity = it.lawyerCity.ifBlank { profile.city },
+                                lawyerPhone = it.lawyerPhone.ifBlank { profile.phone },
+                            )
+                        }
+                    }
+                } else if (localSettings.lawyerEmail.isBlank() && !user.email.isNullOrBlank()) {
+                    localRepo.updateSettings { it.copy(lawyerEmail = user.email.orEmpty()) }
+                }
+            }
+
+            // Refresh pending count for UI badge
+            val pendingCount = runCatching { localRepo.getPendingSyncCases().size }.getOrDefault(0)
+            _syncSummary.update { it.copy(pendingCount = pendingCount) }
+
+            val adminFlag = cloudRepo.checkIsAdmin(user)
+            _isAdmin.value = adminFlag
+            if (adminFlag) {
+                attachAdminListeners()
+            }
+        }
+
+        // Attach owner listeners
+        val subJob = viewModelScope.launch {
+            cloudRepo.observeSubscription(user.uid)
+                .catch { err ->
+                    val code = generateSequence(err) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()?.code
+                    if (code != null) _toastMessage.emit("Subscription sync error: ${code.name}")
+                }
+                .collect { sub ->
+                    val evaluated = subManager.evaluate(
+                        planCodeRaw = sub?.planCode ?: PlanCode.FREE.code,
+                        serverStatus = sub?.status ?: "ACTIVE",
+                        expiresAtMillis = sub?.endsAtMillis ?: 0L,
+                        seatLimit = sub?.seatLimit ?: 1,
+                    )
+                    _entitlement.value = evaluated
+                    localRepo.updateSettings {
+                        it.copy(
+                            serverPlanCode = evaluated.planCode.code,
+                            serverPlanExpiresAt = evaluated.expiresAtMillis,
+                            serverSeatLimit = evaluated.seatLimit,
+                        )
+                    }
+                }
+        }
+        val reqJob = viewModelScope.launch {
+            cloudRepo.observeMyPaymentRequests(user.uid)
+                .catch { emit(emptyList()) }
+                .collect { _myPaymentRequests.value = it }
+        }
+        userStreamJobs = listOf(subJob, reqJob)
+    }
+
+    private fun attachAdminListeners() {
+        adminStreamJobs.forEach { it.cancel() }
+        val rJob = viewModelScope.launch {
+            cloudRepo.observeAllPaymentRequestsForAdmin()
+                .catch { emit(emptyList()) }
+                .collect { _adminPaymentRequests.value = it }
+        }
+        val uJob = viewModelScope.launch {
+            cloudRepo.observeAllUsersForAdmin()
+                .catch { emit(emptyList()) }
+                .collect { _adminUsers.value = it }
+        }
+        val sJob = viewModelScope.launch {
+            cloudRepo.observeAllSubscriptionsForAdmin()
+                .catch { emit(emptyMap()) }
+                .collect { _adminSubscriptions.value = it }
+        }
+        adminStreamJobs = listOf(rJob, uJob, sJob)
+    }
+
+    fun syncProfileToCloud(settings: SettingsEntity) {
+        val user = _currentUser.value ?: return
+        viewModelScope.launch {
+            cloudRepo.updateUserProfileFromSettings(user.uid, settings, user.displayName.orEmpty())
+        }
+    }
+
+    fun syncNow() {
+        val user = _currentUser.value ?: run {
+            viewModelScope.launch { _toastMessage.emit("Please sign in with Google to sync.") }
+            return
+        }
+        if (_syncSummary.value.isSyncing) return
+        viewModelScope.launch {
+            val localSettings = localRepo.getSettings()
+            _syncSummary.update { it.copy(isSyncing = true, errorMessage = null) }
+            val result = cloudRepo.syncCasesWithRoom(
+                uid = user.uid,
+                localRepo = localRepo,
+                lastSyncAtMillis = localSettings.lastCloudSyncAt,
+            )
+            result.onSuccess { (pushed, pulled) ->
+                val now = System.currentTimeMillis()
+                localRepo.updateSettings { it.copy(lastCloudSyncAt = now) }
+                val remaining = runCatching { localRepo.getPendingSyncCases().size }.getOrDefault(0)
+                _syncSummary.value = CloudSyncSummary(
+                    isSyncing = false,
+                    lastSyncAtMillis = now,
+                    pendingCount = remaining,
+                    pushedCount = pushed,
+                    pulledCount = pulled,
+                    errorMessage = null,
+                )
+                _toastMessage.emit("Cloud sync complete · ↑$pushed pushed, ↓$pulled pulled")
+            }.onFailure { err ->
+                val msg = err.message ?: "Sync failed. Local data stays safe."
+                _syncSummary.update { it.copy(isSyncing = false, errorMessage = msg) }
+                _toastMessage.emit(msg)
+            }
+        }
+    }
+
+    fun submitPaymentRequest(
+        planCode: PlanCode,
+        method: PaymentMethod,
+        referenceNo: String,
+        proofNote: String,
+        lawyerNameFallback: String,
+        onComplete: (Boolean) -> Unit,
+    ) {
+        val user = _currentUser.value ?: run {
+            onComplete(false)
+            return
+        }
+        viewModelScope.launch {
+            cloudRepo.submitPaymentRequest(
+                user = user,
+                userName = lawyerNameFallback.ifBlank { user.displayName.orEmpty() },
+                planCode = planCode,
+                method = method,
+                referenceNo = referenceNo,
+                proofNote = proofNote,
+            ).onSuccess {
+                _toastMessage.emit("Payment proof submitted! Admin will review and activate your plan shortly.")
+                onComplete(true)
+            }.onFailure { err ->
+                _toastMessage.emit(err.message ?: "Could not submit payment request.")
+                onComplete(false)
+            }
+        }
+    }
+
+    fun approvePaymentRequest(request: CloudPaymentRequest, reviewNote: String = "") {
+        val adminEmail = _currentUser.value?.email.orEmpty()
+        if (!_isAdmin.value || adminEmail.isBlank()) return
+        viewModelScope.launch {
+            cloudRepo.approvePaymentRequestAdmin(
+                request = request,
+                adminEmail = adminEmail,
+                reviewNote = reviewNote.ifBlank { "Payment verified and plan activated." },
+            ).onSuccess {
+                _toastMessage.emit("Approved ${request.userName} → ${PlanCode.fromCode(request.planCode).displayName}")
+            }.onFailure { err ->
+                _toastMessage.emit(err.message ?: "Approval failed.")
+            }
+        }
+    }
+
+    fun rejectPaymentRequest(request: CloudPaymentRequest, reviewNote: String) {
+        val adminEmail = _currentUser.value?.email.orEmpty()
+        if (!_isAdmin.value || adminEmail.isBlank()) return
+        viewModelScope.launch {
+            cloudRepo.rejectPaymentRequestAdmin(
+                request = request,
+                adminEmail = adminEmail,
+                reviewNote = reviewNote,
+            ).onSuccess {
+                _toastMessage.emit("Marked payment request rejected.")
+            }.onFailure { err ->
+                _toastMessage.emit(err.message ?: "Rejection failed.")
+            }
+        }
+    }
+
+    fun assignPlanManually(targetUserId: String, planCode: PlanCode, daysValid: Int = 30) {
+        val adminEmail = _currentUser.value?.email.orEmpty()
+        if (!_isAdmin.value || adminEmail.isBlank()) return
+        viewModelScope.launch {
+            cloudRepo.assignPlanAdmin(targetUserId, planCode, daysValid, adminEmail)
+                .onSuccess {
+                    _toastMessage.emit("Updated plan to ${planCode.displayName}")
+                }
+                .onFailure { err ->
+                    _toastMessage.emit(err.message ?: "Could not update plan.")
+                }
+        }
+    }
+
+    private fun cancelAllListeners() {
+        userStreamJobs.forEach { it.cancel() }
+        userStreamJobs = emptyList()
+        adminStreamJobs.forEach { it.cancel() }
+        adminStreamJobs = emptyList()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        cancelAllListeners()
+    }
+}

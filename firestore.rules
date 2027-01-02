@@ -1,0 +1,336 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny — fail closed for every unmatched path.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'ahsanismail675@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9._-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function strBounded(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function optionalStr(data, field, maxLen) {
+      return !(field in data) || strBounded(data[field], maxLen);
+    }
+
+    function optionalInt(data, field) {
+      return !(field in data) || data[field] is int;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'lawyerName', 'barCouncilNo',
+          'chamberId', 'chamberName', 'city', 'phone', 'website', 'bio',
+          'language', 'role', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == uid
+        && strBounded(data.email, 200)
+        && strBounded(data.displayName, 160)
+        && optionalStr(data, 'lawyerName', 160)
+        && optionalStr(data, 'barCouncilNo', 80)
+        && optionalStr(data, 'chamberId', 128)
+        && optionalStr(data, 'chamberName', 200)
+        && optionalStr(data, 'city', 120)
+        && optionalStr(data, 'phone', 40)
+        && optionalStr(data, 'website', 240)
+        && optionalStr(data, 'bio', 600)
+        && (!('language' in data) || data.language in ['en', 'ur'])
+        && data.role in ['OWNER', 'ASSOCIATE', 'CLERK']
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChamber(data) {
+      return data.keys().hasAll(['ownerUid', 'name', 'seatLimit', 'memberUids', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'name', 'city', 'seatLimit', 'memberUids', 'createdAt', 'updatedAt'])
+        && strBounded(data.ownerUid, 128)
+        && strBounded(data.name, 200) && data.name.size() >= 1
+        && optionalStr(data, 'city', 120)
+        && data.seatLimit is int && data.seatLimit >= 1 && data.seatLimit <= 25
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 25
+        && data.ownerUid in data.memberUids
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChamberMember(data, memberUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.uid == memberUid
+        && strBounded(data.email, 200)
+        && optionalStr(data, 'displayName', 160)
+        && data.role in ['OWNER', 'ASSOCIATE', 'CLERK']
+        && data.status in ['ACTIVE', 'INVITED', 'REMOVED']
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSubscription(data) {
+      return data.keys().hasAll(['userId', 'planCode', 'status', 'seatLimit', 'provider', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'chamberId', 'planCode', 'status', 'seatLimit',
+          'startsAtMillis', 'endsAtMillis', 'provider', 'updatedBy',
+          'createdAt', 'updatedAt'
+        ])
+        && strBounded(data.userId, 128)
+        && optionalStr(data, 'chamberId', 128)
+        && data.planCode in ['FREE', 'PRO_MONTHLY', 'PRO_ANNUAL', 'CHAMBER_MONTHLY', 'CHAMBER_ANNUAL']
+        && data.status in ['ACTIVE', 'EXPIRED', 'CANCELLED', 'GRACE']
+        && data.seatLimit is int && data.seatLimit >= 1 && data.seatLimit <= 50
+        && optionalInt(data, 'startsAtMillis')
+        && optionalInt(data, 'endsAtMillis')
+        && data.provider in ['DIRECT_MANUAL', 'ADMIN_GRANT', 'FREE_DEFAULT']
+        && optionalStr(data, 'updatedBy', 200)
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentRequestCreate(data) {
+      return data.keys().hasAll([
+          'userId', 'userEmail', 'userName', 'planCode', 'amountPkr',
+          'method', 'referenceNo', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'userEmail', 'userName', 'chamberId', 'planCode',
+          'amountPkr', 'method', 'referenceNo', 'proofNote', 'status',
+          'reviewNote', 'reviewedBy', 'reviewedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && strBounded(data.userEmail, 200)
+        && strBounded(data.userName, 160)
+        && optionalStr(data, 'chamberId', 128)
+        && data.planCode in ['PRO_MONTHLY', 'PRO_ANNUAL', 'CHAMBER_MONTHLY', 'CHAMBER_ANNUAL']
+        && data.amountPkr is int && data.amountPkr > 0 && data.amountPkr <= 1000000
+        && data.method in ['JAZZCASH', 'EASYPAISA', 'RAAST', 'BANK_TRANSFER']
+        && strBounded(data.referenceNo, 120) && data.referenceNo.size() >= 3
+        && optionalStr(data, 'proofNote', 600)
+        && data.status == 'PENDING'
+        && (!('reviewedBy' in data) || data.reviewedBy == '')
+        && (!('reviewNote' in data) || data.reviewNote == '')
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentRequestAdminUpdate(data) {
+      return data.keys().hasAll([
+          'userId', 'userEmail', 'userName', 'planCode', 'amountPkr',
+          'method', 'referenceNo', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED']
+        && optionalStr(data, 'reviewNote', 600)
+        && optionalStr(data, 'reviewedBy', 200)
+        && optionalInt(data, 'reviewedAtMillis')
+        && data.userId == existing().userId
+        && data.createdAt == existing().createdAt
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudCase(data, uid) {
+      return data.keys().hasAll(['userId', 'caseNo', 'districtId', 'titleEn', 'status', 'verificationState', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'caseNo', 'districtId', 'districtName', 'caseUuid',
+          'titleEn', 'titleUr', 'status', 'category', 'firNo', 'firYear',
+          'policeStation', 'offence', 'courtName', 'judgeName', 'stage',
+          'nextDateIso', 'verificationState', 'lastCheckedAtMillis',
+          'verifiedAtMillis', 'verifiedDateIso', 'clientName', 'clientPhone',
+          'mySide', 'notes', 'feeNote', 'tag', 'archived',
+          'clientUpdatedAtMillis', 'deletedAtMillis', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == uid
+        && strBounded(data.caseNo, 100) && data.caseNo.size() >= 1
+        && data.districtId is int && data.districtId >= 1 && data.districtId <= 100
+        && optionalStr(data, 'districtName', 100)
+        && optionalStr(data, 'caseUuid', 160)
+        && strBounded(data.titleEn, 400)
+        && optionalStr(data, 'titleUr', 400)
+        && strBounded(data.status, 80)
+        && optionalStr(data, 'category', 200)
+        && optionalStr(data, 'firNo', 80)
+        && optionalStr(data, 'firYear', 20)
+        && optionalStr(data, 'policeStation', 160)
+        && optionalStr(data, 'offence', 200)
+        && optionalStr(data, 'courtName', 240)
+        && optionalStr(data, 'judgeName', 240)
+        && optionalStr(data, 'stage', 200)
+        && optionalStr(data, 'nextDateIso', 40)
+        && data.verificationState in ['VERIFIED', 'SYNCED', 'NEEDS_VERIFICATION']
+        && optionalInt(data, 'lastCheckedAtMillis')
+        && optionalInt(data, 'verifiedAtMillis')
+        && optionalStr(data, 'verifiedDateIso', 40)
+        && optionalStr(data, 'clientName', 160)
+        && optionalStr(data, 'clientPhone', 40)
+        && optionalStr(data, 'mySide', 80)
+        && optionalStr(data, 'notes', 4000)
+        && optionalStr(data, 'feeNote', 500)
+        && optionalStr(data, 'tag', 80)
+        && (!('archived' in data) || data.archived is bool)
+        && optionalInt(data, 'clientUpdatedAtMillis')
+        && optionalInt(data, 'deletedAtMillis')
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudHearing(data, uid) {
+      return data.keys().hasAll(['userId', 'srNo', 'dateIso', 'stage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'srNo', 'dateIso', 'judgeName', 'stage', 'shortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == uid
+        && data.srNo is int && data.srNo >= 0 && data.srNo <= 10000
+        && strBounded(data.dateIso, 40)
+        && optionalStr(data, 'judgeName', 240)
+        && strBounded(data.stage, 240)
+        && optionalStr(data, 'shortOrder', 2000)
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection rules ---
+
+    match /admins/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if (isOwner(uid) || isAdmin())
+        && isValidId(uid)
+        && isValidUserProfile(incoming(), uid);
+      allow update: if (isOwner(uid) || isAdmin())
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'lawyerName', 'barCouncilNo', 'chamberId', 'chamberName',
+          'city', 'phone', 'website', 'bio', 'language', 'role', 'updatedAt'
+        ]);
+      allow delete: if isAdmin();
+
+      match /cases/{caseId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if (isOwner(uid) || isAdmin())
+          && isValidId(caseId)
+          && isValidCloudCase(incoming(), uid);
+        allow update: if (isOwner(uid) || isAdmin())
+          && isValidCloudCase(incoming(), uid)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(uid) || isAdmin();
+
+        match /hearings/{hearingId} {
+          allow read: if isOwner(uid) || isAdmin();
+          allow create: if (isOwner(uid) || isAdmin())
+            && isValidId(hearingId)
+            && isValidCloudHearing(incoming(), uid);
+          allow update: if (isOwner(uid) || isAdmin())
+            && isValidCloudHearing(incoming(), uid)
+            && incoming().userId == existing().userId
+            && incoming().createdAt == existing().createdAt;
+          allow delete: if isOwner(uid) || isAdmin();
+        }
+      }
+    }
+
+    match /chambers/{chamberId} {
+      allow get: if isSignedIn() && (
+        isAdmin() ||
+        request.auth.uid == existing().ownerUid ||
+        request.auth.uid in existing().memberUids
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        request.auth.uid in resource.data.memberUids
+      );
+      allow create: if isSignedIn()
+        && isValidId(chamberId)
+        && isValidChamber(incoming())
+        && (incoming().ownerUid == request.auth.uid || isAdmin());
+      allow update: if isSignedIn()
+        && isValidChamber(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && (request.auth.uid == existing().ownerUid || isAdmin());
+      allow delete: if isSignedIn() && (request.auth.uid == existing().ownerUid || isAdmin());
+
+      match /members/{memberUid} {
+        allow get: if isSignedIn() && (
+          isAdmin() ||
+          isOwner(memberUid) ||
+          get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid
+        );
+        allow list: if isSignedIn() && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid
+        );
+        allow create, update: if isSignedIn()
+          && isValidId(memberUid)
+          && isValidChamberMember(incoming(), memberUid)
+          && (
+            isAdmin() ||
+            get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid
+          );
+        allow delete: if isSignedIn() && (
+          isAdmin() ||
+          isOwner(memberUid) ||
+          get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid
+        );
+      }
+    }
+
+    // Authoritative subscriptions — NEVER client-writable! Only admins/server upgrade plans.
+    match /subscriptions/{scopeId} {
+      allow get: if isOwner(scopeId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(scopeId) && isValidSubscription(incoming());
+      allow update: if isAdmin()
+        && isValidSubscription(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin();
+    }
+
+    // Manual upgrade / payment proof queue — users can create PENDING only; admins approve/reject.
+    match /payment_requests/{requestId} {
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(requestId) && isValidPaymentRequestCreate(incoming());
+      allow update: if isAdmin() && isValidPaymentRequestAdminUpdate(incoming());
+      allow delete: if isAdmin();
+    }
+  }
+}

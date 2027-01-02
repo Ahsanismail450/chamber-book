@@ -11,6 +11,7 @@ import com.example.core.PunjabDistricts
 import com.example.core.UrduText
 import com.example.data.CaseWithDetails
 import com.example.data.SettingsEntity
+import com.example.network.CauseListRow
 import com.example.network.NetworkErrorType
 import com.example.network.NetworkResult
 import com.example.network.SearchResultRow
@@ -344,10 +345,12 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                     selectedDistrictId = savedDistrict,
                     searchResults = null,
                     errorMessage = null,
+                    causeListError = null,
                     lastSavedCaseId = null,
                 )
             }
             loadPoliceStations(savedDistrict)
+            loadAddCaseJudges(savedDistrict)
             loadSearchCaptcha()
         }
     }
@@ -357,12 +360,16 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 selectedDistrictId = districtId,
                 searchResults = null,
+                fetchedCauseList = null,
+                judges = emptyList(),
                 errorMessage = null,
+                causeListError = null,
             )
         }
         viewModelScope.launch {
             repo.updateSettings { it.copy(lastDistrictId = districtId) }
             loadPoliceStations(districtId)
+            loadAddCaseJudges(districtId)
         }
     }
 
@@ -371,6 +378,14 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             _addCaseState.update { it.copy(isLoadingStations = true) }
             val stations = repo.getPoliceStations(districtId)
             _addCaseState.update { it.copy(policeStations = stations, isLoadingStations = false) }
+        }
+    }
+
+    fun loadAddCaseJudges(districtId: Int) {
+        viewModelScope.launch {
+            _addCaseState.update { it.copy(isLoadingJudges = true) }
+            val judges = repo.getJudges(districtId)
+            _addCaseState.update { it.copy(judges = judges, isLoadingJudges = false) }
         }
     }
 
@@ -383,6 +398,7 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(
                             isLoadingCaptcha = false,
                             captchaQuestion = res.data.searchCaptchaQuestion,
+                            causeListCaptchaQuestion = res.data.causeListCaptchaQuestion,
                             hasActiveSession = res.data.hasActiveSession,
                             cookieCount = res.data.cookieCount,
                             districts = res.data.districts.ifEmpty { it.districts },
@@ -516,6 +532,176 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
                 is NetworkResult.Error -> {
                     _addCaseState.update { it.copy(isSavingDetail = false, errorMessage = res.message) }
                 }
+            }
+        }
+    }
+
+    fun fetchCauseListForImport(
+        districtId: Int,
+        courtId: Int,
+        dateIso: String,
+        captchaAnswer: String,
+    ) {
+        if (!repo.hasActiveSession()) {
+            _addCaseState.update {
+                it.copy(
+                    hasActiveSession = false,
+                    cookieCount = repo.activeCookieCount(),
+                    causeListError = "Court session not active yet. Loading a fresh captcha first.",
+                )
+            }
+            loadSearchCaptcha(freshSession = true)
+            return
+        }
+        if (courtId <= 0) {
+            _addCaseState.update { it.copy(causeListError = "Please select a court / judge first.") }
+            return
+        }
+        if (captchaAnswer.isBlank()) {
+            _addCaseState.update { it.copy(causeListError = "Please solve and enter the cause list captcha.") }
+            return
+        }
+        viewModelScope.launch {
+            _addCaseState.update {
+                it.copy(
+                    isFetchingCauseList = true,
+                    causeListError = null,
+                    fetchedCauseList = null,
+                )
+            }
+            when (val res = repo.fetchCauseListData(courtId, dateIso, districtId, captchaAnswer)) {
+                is NetworkResult.Success -> {
+                    _addCaseState.update {
+                        it.copy(
+                            isFetchingCauseList = false,
+                            fetchedCauseList = res.data,
+                            hasActiveSession = repo.hasActiveSession(),
+                            cookieCount = repo.activeCookieCount(),
+                            causeListError = if (res.data.rows.isEmpty()) {
+                                "No cases listed for this court on ${CourtDate.toDisplayDmy(dateIso)}."
+                            } else null,
+                        )
+                    }
+                }
+                is NetworkResult.Error -> {
+                    _addCaseState.update {
+                        it.copy(
+                            isFetchingCauseList = false,
+                            hasActiveSession = repo.hasActiveSession(),
+                            cookieCount = repo.activeCookieCount(),
+                            causeListError = res.message,
+                        )
+                    }
+                    if (res.type == NetworkErrorType.INVALID_CAPTCHA) {
+                        loadSearchCaptcha(freshSession = false)
+                    }
+                }
+            }
+        }
+    }
+
+    fun clearFetchedCauseList() {
+        _addCaseState.update {
+            it.copy(
+                fetchedCauseList = null,
+                causeListError = null,
+            )
+        }
+    }
+
+    fun saveSelectedCauseListCases(
+        rows: List<CauseListRow>,
+        districtId: Int,
+        onComplete: (savedCount: Int, lastSavedId: Long?) -> Unit,
+    ) {
+        val validRows = rows.filter { it.uuid.isNotBlank() }
+        if (validRows.isEmpty()) {
+            _addCaseState.update { it.copy(causeListError = "Selected rows do not have court case links.") }
+            return
+        }
+        val state = _addCaseState.value
+        val districtName = state.districts.firstOrNull { it.id == districtId }?.name
+            ?: PunjabDistricts.nameForId(districtId)
+        viewModelScope.launch {
+            val hadZeroCases = repo.getAllActiveCasesSnapshot().isEmpty()
+            var savedCount = 0
+            var failedCount = 0
+            var lastId: Long? = null
+            _addCaseState.update {
+                it.copy(
+                    isSavingDetail = true,
+                    bulkSaveCurrent = 0,
+                    bulkSaveTotal = validRows.size,
+                    causeListError = null,
+                )
+            }
+            for ((index, row) in validRows.withIndex()) {
+                _addCaseState.update { it.copy(bulkSaveCurrent = index + 1) }
+                when (
+                    val res = repo.saveFromOnlineDetail(
+                        districtId = districtId,
+                        districtName = districtName,
+                        uuid = row.uuid,
+                        searchFallbackTitle = row.titleUr,
+                    )
+                ) {
+                    is NetworkResult.Success -> {
+                        savedCount++
+                        lastId = res.data
+                    }
+                    is NetworkResult.Error -> {
+                        failedCount++
+                    }
+                }
+            }
+            _addCaseState.update {
+                it.copy(
+                    isSavingDetail = false,
+                    bulkSaveCurrent = 0,
+                    bulkSaveTotal = 0,
+                    lastSavedCaseId = lastId,
+                    causeListError = if (failedCount > 0) {
+                        "Saved $savedCount case(s); $failedCount could not be fetched. Try again shortly."
+                    } else null,
+                )
+            }
+            if (savedCount > 0) {
+                rescheduleRemindersNow()
+                if (hadZeroCases) maybePromptNotifications()
+                val currentSettings = repo.getSettings()
+                val isUrdu = currentSettings.language == "ur"
+                if (savedCount == 1 && lastId != null) {
+                    val savedCase = repo.observeCaseWithDetails(lastId).first()
+                    if (savedCase != null) {
+                        val c = savedCase.caseEntity
+                        scheduler.sendNewCaseAddedNotification(
+                            caseTitle = if (isUrdu && c.titleUr.isNotBlank()) c.titleUr else c.titleEn,
+                            caseNo = c.caseNo,
+                            nextDateIso = savedCase.effectiveNextDate(CourtDate.todayIso()),
+                            isUrdu = isUrdu,
+                            has1hReminder = currentSettings.remind1HourBefore,
+                            hearingHour = currentSettings.hearingTimeHour,
+                            caseId = c.id,
+                        )
+                    }
+                } else {
+                    scheduler.sendNewCaseAddedNotification(
+                        caseTitle = if (isUrdu) "$savedCount مقدمات کاز لسٹ سے محفوظ ہو گئے" else "$savedCount cases imported from Cause List",
+                        caseNo = districtName,
+                        nextDateIso = null,
+                        isUrdu = isUrdu,
+                        has1hReminder = currentSettings.remind1HourBefore,
+                        hearingHour = currentSettings.hearingTimeHour,
+                        caseId = lastId ?: 0L,
+                    )
+                }
+                emitMessage(
+                    if (isUrdu) "$savedCount مقدمات کامیابی سے محفوظ ہو گئے اور یاددہانی سیٹ کر دی گئی"
+                    else "Imported $savedCount case(s) with UUIDs & scheduled hearing reminders.",
+                )
+                onComplete(savedCount, lastId)
+            } else {
+                emitMessage("Could not import selected cases. Please retry.")
             }
         }
     }

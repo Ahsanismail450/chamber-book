@@ -1,6 +1,7 @@
 package com.example.ui.state
 
 import com.example.data.CaseWithDetails
+import com.example.network.CauseListData
 import com.example.network.DistrictOption
 import com.example.network.JudgeOption
 import com.example.network.PoliceStationOption
@@ -68,6 +69,15 @@ data class AddCaseUiState(
     val isSavingDetail: Boolean = false,
     val errorMessage: String? = null,
     val lastSavedCaseId: Long? = null,
+    // 3rd Entry Mode: Import directly from Court Cause List (District + Judge + Date)
+    val judges: List<JudgeOption> = emptyList(),
+    val isLoadingJudges: Boolean = false,
+    val causeListCaptchaQuestion: String? = null,
+    val isFetchingCauseList: Boolean = false,
+    val fetchedCauseList: CauseListData? = null,
+    val causeListError: String? = null,
+    val bulkSaveCurrent: Int = 0,
+    val bulkSaveTotal: Int = 0,
 )
 
 data class CauseListLookupState(

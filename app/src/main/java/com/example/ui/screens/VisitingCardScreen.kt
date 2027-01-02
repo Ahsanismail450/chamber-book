@@ -87,6 +87,7 @@ fun VisitingCardScreen(
     onPickProfilePhoto: (Uri) -> Unit,
     onRemoveProfilePhoto: () -> Unit,
     onShareVisitingCard: (CardTheme) -> Unit,
+    showBackButton: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val wc = WakeelColors
@@ -151,7 +152,7 @@ fun VisitingCardScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        JudicialCurvedHeader(showBackButton = true, onBackClick = onBack) {
+        JudicialCurvedHeader(showBackButton = showBackButton, onBackClick = onBack) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -159,12 +160,12 @@ fun VisitingCardScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isUrdu) "میرا وزٹنگ کارڈ" else "ChamberBook Card",
+                        text = if (isUrdu) "پروفائل اور وزٹنگ کارڈ" else "Advocate Profile",
                         style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                         color = Color.White,
                     )
                     Text(
-                        text = if (isUrdu) "تصویر، بار لائسنس اور لنک کے ساتھ شیئر کریں" else "Your digital advocate visiting card with photo & link",
+                        text = if (isUrdu) "تصویر، بار لائسنس اور ڈیجیٹل کارڈ شیئر کریں" else "Chamber identity, Bar license & shareable visiting card",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.78f),
                     )

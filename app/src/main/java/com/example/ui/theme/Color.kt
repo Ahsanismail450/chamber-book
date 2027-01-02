@@ -27,7 +27,9 @@ val PaperSurface = Color(0xEBFFFFFF)          // 92% opaque frosted pearl glass
 val PaperSurfaceMuted = Color(0xD9E6ECF4)     // 85% opaque muted glass pill/tab
 val PaperOutline = Color(0x4D7A8FA8)          // Translucent steel hairline
 val PaperOutlineSubtle = Color(0x2E647B96)    // Soft inner glass edge
-val LightNavGlass = Color(0xEBEDF1F7)         // Translucent frosted bottom bar
+val LightNavGlass = Color(0xD9F4F7FB)         // Translucent frosted glass floating pill
+val LightNavGlassBorder = Color(0xB3FFFFFF)   // Crisp specular glass hairline rim
+val LightOpaqueSheet = Color(0xFFFFFFFF)      // Strictly solid opaque sheet surface
 
 val InkPrimary = Color(0xFF1B2838)            // Softened slate ink (easier on eyes than pure black)
 val InkSecondary = Color(0xFF4F6075)
@@ -57,7 +59,9 @@ val DarkSurface = Color(0xC91C2736)           // ~79% opaque smoked blue-slate g
 val DarkSurfaceHigh = Color(0xDB253447)       // ~86% opaque elevated glass surface
 val DarkOutline = Color(0x4796AEC9)           // Soft frosted glass rim
 val DarkOutlineSubtle = Color(0x2B8AA3C0)     // Delicate inner divider
-val DarkNavGlass = Color(0xE6151E2B)          // Smoked frosted navigation bar
+val DarkNavGlass = Color(0xD9192434)          // Smoked frosted glass floating pill
+val DarkNavGlassBorder = Color(0x52B8CCE4)    // Delicate frosted silver glass rim
+val DarkOpaqueSheet = Color(0xFF182230)       // Strictly solid opaque sheet surface
 
 val DarkInkPrimary = Color(0xFFE6ECF3)        // Calm off-white (no glare halo)
 val DarkInkSecondary = Color(0xFF9BB0C7)      // Harmonious silver-slate

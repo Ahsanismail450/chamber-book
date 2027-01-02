@@ -49,6 +49,11 @@ data class CaseEntity(
     val feeNote: String = "",
     val tag: String = "",
     val archived: Boolean = false,
+    // Offline-first cloud sync metadata
+    val remoteId: String = "",
+    val updatedAt: Long = 0L,
+    val deletedAt: Long? = null,
+    val syncStatus: String = "PENDING", // PENDING | SYNCED | CONFLICT
 )
 
 @Entity(
@@ -74,6 +79,9 @@ data class HearingEntity(
     val judgeName: String,
     val stage: String,
     val shortOrder: String = "",
+    val remoteId: String = "",
+    val updatedAt: Long = 0L,
+    val syncStatus: String = "PENDING",
 )
 
 @Entity(
@@ -151,6 +159,12 @@ data class SettingsEntity(
     val lawyerEmail: String = "",
     val lawyerWebsite: String = "",
     val lawyerBio: String = "",
+    // Cloud sync & cached server entitlement fields
+    val cloudSyncEnabled: Boolean = true,
+    val lastCloudSyncAt: Long = 0L,
+    val serverPlanCode: String = "FREE",
+    val serverPlanExpiresAt: Long = 0L,
+    val serverSeatLimit: Int = 1,
 )
 
 enum class DateConfidence {

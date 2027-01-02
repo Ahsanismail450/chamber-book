@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit admin allowlist record granting access to payment approvals and plan overrides.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Verified admin email." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Advocate profile, visiting card branding, and chamber membership metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "lawyerName": { "type": "string" },
+        "barCouncilNo": { "type": "string" },
+        "chamberId": { "type": "string" },
+        "chamberName": { "type": "string" },
+        "city": { "type": "string" },
+        "phone": { "type": "string" },
+        "website": { "type": "string" },
+        "bio": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "ur"] },
+        "role": { "type": "string", "enum": ["OWNER", "ASSOCIATE", "CLERK"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Chamber": {
+      "title": "Chamber",
+      "description": "Shared chamber tenancy supporting up to seatLimit members.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "name": { "type": "string" },
+        "city": { "type": "string" },
+        "seatLimit": { "type": "integer" },
+        "memberUids": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "name", "seatLimit", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ChamberMember": {
+      "title": "ChamberMember",
+      "description": "Role and status for a chamber member seat.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["OWNER", "ASSOCIATE", "CLERK"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "REMOVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "Subscription": {
+      "title": "Subscription",
+      "description": "Authoritative server/admin-managed subscription entitlement. Clients can only read their own record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "chamberId": { "type": "string" },
+        "planCode": {
+          "type": "string",
+          "enum": ["FREE", "PRO_MONTHLY", "PRO_ANNUAL", "CHAMBER_MONTHLY", "CHAMBER_ANNUAL"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "EXPIRED", "CANCELLED", "GRACE"]
+        },
+        "seatLimit": { "type": "integer" },
+        "startsAtMillis": { "type": "integer" },
+        "endsAtMillis": { "type": "integer" },
+        "provider": { "type": "string", "enum": ["DIRECT_MANUAL", "ADMIN_GRANT", "FREE_DEFAULT"] },
+        "updatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "planCode", "status", "seatLimit", "provider", "createdAt", "updatedAt"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "Manual payment proof / demo upgrade request submitted by an advocate and reviewed by an admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "chamberId": { "type": "string" },
+        "planCode": {
+          "type": "string",
+          "enum": ["PRO_MONTHLY", "PRO_ANNUAL", "CHAMBER_MONTHLY", "CHAMBER_ANNUAL"]
+        },
+        "amountPkr": { "type": "integer" },
+        "method": {
+          "type": "string",
+          "enum": ["JAZZCASH", "EASYPAISA", "RAAST", "BANK_TRANSFER"]
+        },
+        "referenceNo": { "type": "string" },
+        "proofNote": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "reviewNote": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "reviewedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "userEmail",
+        "userName",
+        "planCode",
+        "amountPkr",
+        "method",
+        "referenceNo",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudCase": {
+      "title": "CloudCase",
+      "description": "Synced court case preserving portal UUID, verification state, and lawyer-owned private notes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "caseNo": { "type": "string" },
+        "districtId": { "type": "integer" },
+        "districtName": { "type": "string" },
+        "caseUuid": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "titleUr": { "type": "string" },
+        "status": { "type": "string" },
+        "category": { "type": "string" },
+        "firNo": { "type": "string" },
+        "firYear": { "type": "string" },
+        "policeStation": { "type": "string" },
+        "offence": { "type": "string" },
+        "courtName": { "type": "string" },
+        "judgeName": { "type": "string" },
+        "stage": { "type": "string" },
+        "nextDateIso": { "type": "string" },
+        "verificationState": {
+          "type": "string",
+          "enum": ["VERIFIED", "SYNCED", "NEEDS_VERIFICATION"]
+        },
+        "lastCheckedAtMillis": { "type": "integer" },
+        "verifiedAtMillis": { "type": "integer" },
+        "verifiedDateIso": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientPhone": { "type": "string" },
+        "mySide": { "type": "string" },
+        "notes": { "type": "string" },
+        "feeNote": { "type": "string" },
+        "tag": { "type": "string" },
+        "archived": { "type": "boolean" },
+        "clientUpdatedAtMillis": { "type": "integer" },
+        "deletedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "caseNo", "districtId", "titleEn", "status", "verificationState", "createdAt", "updatedAt"]
+    },
+    "CloudHearing": {
+      "title": "CloudHearing",
+      "description": "Proceeding history entry synced under a parent CloudCase.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "srNo": { "type": "integer" },
+        "dateIso": { "type": "string" },
+        "judgeName": { "type": "string" },
+        "stage": { "type": "string" },
+        "shortOrder": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "srNo", "dateIso", "stage", "createdAt", "updatedAt"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "databaseId": "ai-studio-android-chamberb-31fc4d02-bf33-4abb-b103-18d34660c40a",
+    "structure": [
+      {
+        "path": "/admins/{uid}",
+        "definition": { "entityName": "AdminRecord", "schema": { "$ref": "#/entities/AdminRecord" } }
+      },
+      {
+        "path": "/users/{uid}",
+        "definition": { "entityName": "UserProfile", "schema": { "$ref": "#/entities/UserProfile" } }
+      },
+      {
+        "path": "/users/{uid}/cases/{caseId}",
+        "definition": { "entityName": "CloudCase", "schema": { "$ref": "#/entities/CloudCase" } }
+      },
+      {
+        "path": "/users/{uid}/cases/{caseId}/hearings/{hearingId}",
+        "definition": { "entityName": "CloudHearing", "schema": { "$ref": "#/entities/CloudHearing" } }
+      },
+      {
+        "path": "/chambers/{chamberId}",
+        "definition": { "entityName": "Chamber", "schema": { "$ref": "#/entities/Chamber" } }
+      },
+      {
+        "path": "/chambers/{chamberId}/members/{memberUid}",
+        "definition": { "entityName": "ChamberMember", "schema": { "$ref": "#/entities/ChamberMember" } }
+      },
+      {
+        "path": "/subscriptions/{scopeId}",
+        "definition": { "entityName": "Subscription", "schema": { "$ref": "#/entities/Subscription" } }
+      },
+      {
+        "path": "/payment_requests/{requestId}",
+        "definition": { "entityName": "PaymentRequest", "schema": { "$ref": "#/entities/PaymentRequest" } }
+      }
+    ]
+  }
+}
