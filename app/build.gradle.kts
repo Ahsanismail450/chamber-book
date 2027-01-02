@@ -21,14 +21,14 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-    val admobAppId = System.getenv("ADMOB_APP_ID")?.takeIf { it.isNotBlank() }
-      ?: (project.findProperty("ADMOB_APP_ID") as? String)?.takeIf { it.isNotBlank() }
+    val admobAppId = System.getenv("ADMOB_APP_ID")?.trim()?.takeIf { it.isNotEmpty() }
+      ?: (project.findProperty("ADMOB_APP_ID") as? String)?.trim()?.takeIf { it.isNotEmpty() }
       ?: "ca-app-pub-3940256099942544~3347511713"
-    val admobBannerUnitId = System.getenv("ADMOB_BANNER_UNIT_ID")?.takeIf { it.isNotBlank() }
-      ?: (project.findProperty("ADMOB_BANNER_UNIT_ID") as? String)?.takeIf { it.isNotBlank() }
+    val admobBannerUnitId = System.getenv("ADMOB_BANNER_UNIT_ID")?.trim()?.takeIf { it.isNotEmpty() }
+      ?: (project.findProperty("ADMOB_BANNER_UNIT_ID") as? String)?.trim()?.takeIf { it.isNotEmpty() }
       ?: "ca-app-pub-3940256099942544/9214589741"
-    val admobRewardedUnitId = System.getenv("ADMOB_REWARDED_UNIT_ID")?.takeIf { it.isNotBlank() }
-      ?: (project.findProperty("ADMOB_REWARDED_UNIT_ID") as? String)?.takeIf { it.isNotBlank() }
+    val admobRewardedUnitId = System.getenv("ADMOB_REWARDED_UNIT_ID")?.trim()?.takeIf { it.isNotEmpty() }
+      ?: (project.findProperty("ADMOB_REWARDED_UNIT_ID") as? String)?.trim()?.takeIf { it.isNotEmpty() }
       ?: "ca-app-pub-3940256099942544/5224354917"
 
     manifestPlaceholders["admobAppId"] = admobAppId

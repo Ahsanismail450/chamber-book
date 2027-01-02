@@ -115,9 +115,9 @@ jobs:
           ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
           ADMOB_REWARDED_UNIT_ID: ${{ secrets.ADMOB_REWARDED_UNIT_ID }}
         run: |
-          if [ -z "$ADMOB_APP_ID" ]; then
-            echo "No ADMOB_APP_ID secret set — building with official Google AdMob TEST IDs."
-          fi
+          [ -n "$ADMOB_APP_ID" ] && echo "ADMOB_APP_ID secret: set" || echo "ADMOB_APP_ID secret: missing (using test ID)"
+          [ -n "$ADMOB_BANNER_UNIT_ID" ] && echo "ADMOB_BANNER_UNIT_ID secret: set" || echo "ADMOB_BANNER_UNIT_ID secret: missing (using test ID)"
+          [ -n "$ADMOB_REWARDED_UNIT_ID" ] && echo "ADMOB_REWARDED_UNIT_ID secret: set" || echo "ADMOB_REWARDED_UNIT_ID secret: missing (using test ID)"
           ./gradlew :app:assembleDebug --no-daemon
 
       - name: Rename APK for easy download
