@@ -94,16 +94,20 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                 _currentUser.value = user
                 _authInitialized.value = true
                 if (user?.uid != activeUid) {
+                    val previousUid = activeUid
                     activeUid = user?.uid
                     cancelAllListeners()
                     if (user != null) {
                         onUserAuthenticated(user)
                     } else {
+                        localRepo.clearAuthorizedCacheOnSignOut(previousUid)
+                        _entitlement.value = subManager.currentEntitlement()
                         _isAdmin.value = false
                         _myPaymentRequests.value = emptyList()
                         _adminPaymentRequests.value = emptyList()
                         _adminUsers.value = emptyList()
                         _adminSubscriptions.value = emptyMap()
+                        _syncSummary.value = CloudSyncSummary()
                     }
                 }
             }
@@ -137,17 +141,36 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signOut(context: Context) {
         viewModelScope.launch {
+            val outgoingUid = activeUid ?: _currentUser.value?.uid
             cancelAllListeners()
             activeUid = null
+            localRepo.clearAuthorizedCacheOnSignOut(outgoingUid)
+            _entitlement.value = subManager.currentEntitlement()
+            _syncSummary.value = CloudSyncSummary()
             AuthHelper.signOut(context)
-            _toastMessage.emit("Signed out safely. Offline diary remains on this device.")
+            _toastMessage.emit("Signed out safely. Server-synced cache cleared from this device.")
         }
     }
 
     private fun onUserAuthenticated(user: FirebaseUser) {
-        val repo = cloudRepo ?: return
         viewModelScope.launch {
+            // 1. Bind local instant cache strictly to this authenticated user BEFORE any reads/syncs.
+            val switchedAccount = localRepo.bindAuthenticatedOwner(user.uid)
             val localSettings = localRepo.getSettings()
+            if (switchedAccount) {
+                _entitlement.value = subManager.currentEntitlement()
+                _syncSummary.value = CloudSyncSummary()
+            } else {
+                _entitlement.value = subManager.evaluate(
+                    planCodeRaw = localSettings.serverPlanCode,
+                    serverStatus = "ACTIVE",
+                    expiresAtMillis = localSettings.serverPlanExpiresAt,
+                    seatLimit = localSettings.serverSeatLimit,
+                )
+                _syncSummary.update { it.copy(lastSyncAtMillis = localSettings.lastCloudSyncAt) }
+            }
+
+            val repo = cloudRepo ?: return@launch
             val profileResult = repo.ensureUserProfile(user, localSettings)
             profileResult.onSuccess { profile ->
                 // Populate lawyerName automatically on first sign-in if local profile is blank
@@ -170,8 +193,8 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
 
-            // Refresh pending count for UI badge
-            val pendingCount = runCatching { localRepo.getPendingSyncCases().size }.getOrDefault(0)
+            // Refresh pending count strictly for this owner
+            val pendingCount = runCatching { localRepo.getPendingSyncCasesForOwner(user.uid).size }.getOrDefault(0)
             _syncSummary.update { it.copy(pendingCount = pendingCount) }
 
             val adminFlag = repo.checkIsAdmin(user)
@@ -179,8 +202,12 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
             if (adminFlag) {
                 attachAdminListeners()
             }
+
+            // Quietly reconcile instant local cache with server-authorized dataset
+            syncNow(silent = true)
         }
 
+        val repo = cloudRepo ?: return
         // Attach owner listeners
         val subJob = viewModelScope.launch {
             repo.observeSubscription(user.uid)
@@ -188,6 +215,9 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                     val code = generateSequence(err) { it.cause }
                         .filterIsInstance<FirebaseFirestoreException>()
                         .firstOrNull()?.code
+                    if (code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        _entitlement.value = subManager.currentEntitlement()
+                    }
                     if (code != null) _toastMessage.emit("Subscription sync error: ${code.name}")
                 }
                 .collect { sub ->
@@ -244,28 +274,29 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun syncNow() {
+    fun syncNow(silent: Boolean = false) {
         val user = _currentUser.value ?: run {
-            viewModelScope.launch { _toastMessage.emit("Please sign in with Google to sync.") }
+            if (!silent) viewModelScope.launch { _toastMessage.emit("Please sign in with Google to sync.") }
             return
         }
         val repo = cloudRepo ?: run {
-            viewModelScope.launch { _toastMessage.emit("Cloud database is not configured in this build.") }
+            if (!silent) viewModelScope.launch { _toastMessage.emit("Cloud database is not configured in this build.") }
             return
         }
         if (_syncSummary.value.isSyncing) return
         viewModelScope.launch {
             val localSettings = localRepo.getSettings()
+            val cursor = if (localSettings.activeUserUid == user.uid) localSettings.lastCloudSyncAt else 0L
             _syncSummary.update { it.copy(isSyncing = true, errorMessage = null) }
             val result = repo.syncCasesWithRoom(
                 uid = user.uid,
                 localRepo = localRepo,
-                lastSyncAtMillis = localSettings.lastCloudSyncAt,
+                lastSyncAtMillis = cursor,
             )
             result.onSuccess { (pushed, pulled) ->
                 val now = System.currentTimeMillis()
-                localRepo.updateSettings { it.copy(lastCloudSyncAt = now) }
-                val remaining = runCatching { localRepo.getPendingSyncCases().size }.getOrDefault(0)
+                localRepo.updateSettings { it.copy(activeUserUid = user.uid, lastCloudSyncAt = now) }
+                val remaining = runCatching { localRepo.getPendingSyncCasesForOwner(user.uid).size }.getOrDefault(0)
                 _syncSummary.value = CloudSyncSummary(
                     isSyncing = false,
                     lastSyncAtMillis = now,
@@ -274,11 +305,23 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                     pulledCount = pulled,
                     errorMessage = null,
                 )
-                _toastMessage.emit("Cloud sync complete · ↑$pushed pushed, ↓$pulled pulled")
+                if (!silent) {
+                    _toastMessage.emit("Cloud sync complete · ↑$pushed pushed, ↓$pulled pulled")
+                }
             }.onFailure { err ->
-                val msg = err.message ?: "Sync failed. Local data stays safe."
+                val msg = err.message ?: "Sync failed. Local cache stays safe."
+                if (msg.contains("Access denied", ignoreCase = true)) {
+                    localRepo.updateSettings {
+                        it.copy(
+                            serverPlanCode = "FREE",
+                            serverPlanExpiresAt = 0L,
+                            serverSeatLimit = 1,
+                        )
+                    }
+                    _entitlement.value = subManager.currentEntitlement()
+                }
                 _syncSummary.update { it.copy(isSyncing = false, errorMessage = msg) }
-                _toastMessage.emit(msg)
+                if (!silent) _toastMessage.emit(msg)
             }
         }
     }

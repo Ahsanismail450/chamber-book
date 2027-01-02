@@ -10,6 +10,45 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DiaryDao {
+    @Query("SELECT * FROM cases WHERE ownerUid = :ownerUid AND archived = 0 ORDER BY CASE WHEN nextDate IS NULL THEN 1 ELSE 0 END, nextDate ASC, id DESC")
+    fun observeActiveCasesForOwner(ownerUid: String): Flow<List<CaseEntity>>
+
+    @Query("SELECT * FROM cases WHERE ownerUid = :ownerUid AND deletedAt IS NULL ORDER BY CASE WHEN nextDate IS NULL THEN 1 ELSE 0 END, nextDate ASC, id DESC")
+    fun observeAllCasesForOwner(ownerUid: String): Flow<List<CaseEntity>>
+
+    @Query("SELECT * FROM cases WHERE id = :caseId AND ownerUid = :ownerUid LIMIT 1")
+    fun observeCaseByIdForOwner(caseId: Long, ownerUid: String): Flow<CaseEntity?>
+
+    @Query("SELECT * FROM cases WHERE id = :caseId AND ownerUid = :ownerUid LIMIT 1")
+    suspend fun getCaseByIdForOwner(caseId: Long, ownerUid: String): CaseEntity?
+
+    @Query("SELECT * FROM cases WHERE ownerUid = :ownerUid AND districtId = :districtId AND caseNo = :caseNo LIMIT 1")
+    suspend fun findCaseForOwner(ownerUid: String, districtId: Int, caseNo: String): CaseEntity?
+
+    @Query("SELECT * FROM cases WHERE ownerUid = :ownerUid AND archived = 0 AND deletedAt IS NULL")
+    suspend fun getActiveCasesSnapshotForOwner(ownerUid: String): List<CaseEntity>
+
+    @Query("SELECT * FROM cases WHERE ownerUid = :ownerUid AND deletedAt IS NULL")
+    suspend fun getAllCasesSnapshotForOwner(ownerUid: String): List<CaseEntity>
+
+    @Query("SELECT * FROM cases WHERE ownerUid = :ownerUid AND syncStatus = 'SYNCED'")
+    suspend fun getSyncedCasesForOwner(ownerUid: String): List<CaseEntity>
+
+    @Query("SELECT * FROM cases WHERE ownerUid = :ownerUid AND syncStatus != 'SYNCED' AND NOT (tag = 'Sample' AND uuid = '')")
+    suspend fun getPendingSyncCasesForOwner(ownerUid: String): List<CaseEntity>
+
+    @Query("UPDATE cases SET ownerUid = :ownerUid, syncStatus = 'PENDING' WHERE ownerUid = ''")
+    suspend fun claimLegacyUnownedCases(ownerUid: String)
+
+    @Query("DELETE FROM cases WHERE ownerUid = :ownerUid AND syncStatus = 'SYNCED'")
+    suspend fun purgeSyncedCacheForOwner(ownerUid: String)
+
+    @Query("DELETE FROM cases WHERE ownerUid = :ownerUid AND remoteId = :remoteId AND syncStatus = 'SYNCED'")
+    suspend fun deleteSyncedByRemoteId(ownerUid: String, remoteId: String)
+
+    @Query("DELETE FROM cases WHERE ownerUid = :ownerUid AND tag = 'Sample' AND uuid = ''")
+    suspend fun deleteSampleCasesForOwner(ownerUid: String)
+
     @Query("SELECT * FROM cases WHERE archived = 0 ORDER BY CASE WHEN nextDate IS NULL THEN 1 ELSE 0 END, nextDate ASC, id DESC")
     fun observeActiveCases(): Flow<List<CaseEntity>>
 
@@ -40,6 +79,9 @@ interface DiaryDao {
     @Query("DELETE FROM cases WHERE id = :caseId")
     suspend fun deleteCaseById(caseId: Long)
 
+    @Query("DELETE FROM cases WHERE id = :caseId AND ownerUid = :ownerUid")
+    suspend fun deleteCaseByIdForOwner(caseId: Long, ownerUid: String)
+
     @Query("UPDATE cases SET changedFlag = 0, changeMessage = '' WHERE id = :caseId")
     suspend fun clearChangedFlag(caseId: Long)
 
@@ -58,8 +100,8 @@ interface DiaryDao {
     @Query("SELECT * FROM cases WHERE syncStatus != 'SYNCED' AND NOT (tag = 'Sample' AND uuid = '')")
     suspend fun getPendingSyncCases(): List<CaseEntity>
 
-    @Query("UPDATE cases SET remoteId = :remoteId, syncStatus = 'SYNCED', updatedAt = :updatedAt WHERE id = :caseId")
-    suspend fun markCaseSynced(caseId: Long, remoteId: String, updatedAt: Long)
+    @Query("UPDATE cases SET remoteId = :remoteId, syncStatus = 'SYNCED', updatedAt = :updatedAt WHERE id = :caseId AND ownerUid = :ownerUid")
+    suspend fun markCaseSynced(caseId: Long, ownerUid: String, remoteId: String, updatedAt: Long)
 
     @Query("SELECT * FROM hearings WHERE caseId = :caseId ORDER BY date DESC, srNo DESC")
     suspend fun getHearingsForCaseSnapshot(caseId: Long): List<HearingEntity>

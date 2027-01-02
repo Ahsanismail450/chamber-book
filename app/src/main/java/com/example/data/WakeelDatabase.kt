@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CacheEntity::class,
         SettingsEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class WakeelDatabase : RoomDatabase() {
@@ -68,13 +68,23 @@ abstract class WakeelDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cases ADD COLUMN ownerUid TEXT NOT NULL DEFAULT ''")
+                db.execSQL("DROP INDEX IF EXISTS index_cases_districtId_caseNo")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_cases_ownerUid_districtId_caseNo ON cases(ownerUid, districtId, caseNo)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_cases_ownerUid ON cases(ownerUid)")
+                db.execSQL("ALTER TABLE settings ADD COLUMN activeUserUid TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): WakeelDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
                     context.applicationContext,
                     WakeelDatabase::class.java,
                     "wakeel_diary.db",
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration(true)
                     .build()
                     .also { instance = it }

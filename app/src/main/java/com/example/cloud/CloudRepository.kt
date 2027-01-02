@@ -414,8 +414,8 @@ class CloudRepository(
     ): Result<Pair<Int, Int>> {
         val casesCol = usersCol.document(uid).collection("cases")
         return try {
-            // 1. PUSH pending local cases
-            val pending = localRepo.getPendingSyncCases()
+            // 1. PUSH pending local cases strictly owned by this authenticated uid
+            val pending = localRepo.getPendingSyncCasesForOwner(uid)
             var pushed = 0
             for (local in pending) {
                 val safeCaseNo = local.caseNo.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(80).ifBlank { "case_${local.id}" }
@@ -491,21 +491,27 @@ class CloudRepository(
                     }
                     batch.commit().await()
                 }
-                localRepo.markCaseSynced(local.id, remoteId, now)
+                localRepo.markCaseSynced(local.id, uid, remoteId, now)
                 pushed++
             }
 
-            // 2. PULL remote cases updated since cursor
-            val pullQuery = if (lastSyncAtMillis > 0L) {
+            // 2. PULL only server-authorized cases under users/{uid}/cases
+            val isFullPull = lastSyncAtMillis <= 0L
+            val pullQuery = if (!isFullPull) {
                 casesCol.whereGreaterThan("clientUpdatedAtMillis", lastSyncAtMillis)
             } else {
                 casesCol
             }
             val remoteDocs = pullQuery.get().await().documents
+            val allowedRemoteIds = HashSet<String>(remoteDocs.size)
             var pulled = 0
             for (doc in remoteDocs) {
                 val data = doc.getData(ServerTimestampBehavior.ESTIMATE) ?: continue
                 val caseNo = data["caseNo"] as? String ?: continue
+                val deletedMillis = (data["deletedAtMillis"] as? Number)?.toLong() ?: 0L
+                if (deletedMillis <= 0L) {
+                    allowedRemoteIds.add(doc.id)
+                }
                 val districtId = (data["districtId"] as? Number)?.toInt() ?: 30
                 val verState = data["verificationState"] as? String ?: "NEEDS_VERIFICATION"
                 val nextDate = (data["nextDateIso"] as? String).takeIf { !it.isNullOrBlank() }
@@ -539,28 +545,37 @@ class CloudRepository(
                     feeNote = data["feeNote"] as? String ?: "",
                     tag = data["tag"] as? String ?: "",
                     archived = data["archived"] as? Boolean ?: false,
+                    ownerUid = uid,
                     remoteId = doc.id,
                     updatedAt = (data["clientUpdatedAtMillis"] as? Number)?.toLong() ?: 0L,
-                    deletedAt = ((data["deletedAtMillis"] as? Number)?.toLong() ?: 0L).takeIf { it > 0L },
+                    deletedAt = deletedMillis.takeIf { it > 0L },
                     syncStatus = "SYNCED",
                 )
-                val remoteHearings = runCatching {
-                    doc.reference.collection("hearings").get().await().documents.mapNotNull { hDoc ->
-                        val hData = hDoc.getData(ServerTimestampBehavior.ESTIMATE) ?: return@mapNotNull null
-                        HearingEntity(
-                            caseId = 0L,
-                            srNo = (hData["srNo"] as? Number)?.toInt() ?: 0,
-                            date = hData["dateIso"] as? String ?: return@mapNotNull null,
-                            judgeName = hData["judgeName"] as? String ?: "",
-                            stage = hData["stage"] as? String ?: "",
-                            shortOrder = hData["shortOrder"] as? String ?: "",
-                            remoteId = hDoc.id,
-                            syncStatus = "SYNCED",
-                        )
-                    }
-                }.getOrDefault(emptyList())
-                localRepo.upsertFromCloudPull(remoteCase, remoteHearings)
+                val remoteHearings = if (deletedMillis > 0L) {
+                    emptyList()
+                } else {
+                    runCatching {
+                        doc.reference.collection("hearings").get().await().documents.mapNotNull { hDoc ->
+                            val hData = hDoc.getData(ServerTimestampBehavior.ESTIMATE) ?: return@mapNotNull null
+                            HearingEntity(
+                                caseId = 0L,
+                                srNo = (hData["srNo"] as? Number)?.toInt() ?: 0,
+                                date = hData["dateIso"] as? String ?: return@mapNotNull null,
+                                judgeName = hData["judgeName"] as? String ?: "",
+                                stage = hData["stage"] as? String ?: "",
+                                shortOrder = hData["shortOrder"] as? String ?: "",
+                                remoteId = hDoc.id,
+                                syncStatus = "SYNCED",
+                            )
+                        }
+                    }.getOrDefault(emptyList())
+                }
+                localRepo.upsertFromCloudPull(uid, remoteCase, remoteHearings)
                 pulled++
+            }
+            // On a full reconciliation pull, prune any locally cached SYNCED records removed on server
+            if (isFullPull) {
+                localRepo.pruneUnauthorizedSyncedCases(uid, allowedRemoteIds)
             }
             Result.success(pushed to pulled)
         } catch (e: CancellationException) {

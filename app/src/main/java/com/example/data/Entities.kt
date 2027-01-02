@@ -8,7 +8,8 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "cases",
     indices = [
-        Index(value = ["districtId", "caseNo"], unique = true),
+        Index(value = ["ownerUid", "districtId", "caseNo"], unique = true),
+        Index(value = ["ownerUid"]),
     ],
 )
 data class CaseEntity(
@@ -49,7 +50,8 @@ data class CaseEntity(
     val feeNote: String = "",
     val tag: String = "",
     val archived: Boolean = false,
-    // Offline-first cloud sync metadata
+    // Offline-first cloud sync metadata & strict per-user cache isolation
+    val ownerUid: String = "",
     val remoteId: String = "",
     val updatedAt: Long = 0L,
     val deletedAt: Long? = null,
@@ -159,7 +161,8 @@ data class SettingsEntity(
     val lawyerEmail: String = "",
     val lawyerWebsite: String = "",
     val lawyerBio: String = "",
-    // Cloud sync & cached server entitlement fields
+    // Cloud sync & cached server entitlement fields (scoped to activeUserUid)
+    val activeUserUid: String = "",
     val cloudSyncEnabled: Boolean = true,
     val lastCloudSyncAt: Long = 0L,
     val serverPlanCode: String = "FREE",

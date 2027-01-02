@@ -463,7 +463,7 @@ fun WakeelDiaryRoot(
                         userEmail = currentUser?.email.orEmpty(),
                         isAdmin = isAdmin,
                         syncSummary = syncSummary,
-                        onSyncNow = cloudVm::syncNow,
+                        onSyncNow = { cloudVm.syncNow() },
                         onOpenAdmin = { navController.navigate(AppRoutes.ADMIN) },
                         onSignOut = { cloudVm.signOut(context) },
                         showBackButton = false,

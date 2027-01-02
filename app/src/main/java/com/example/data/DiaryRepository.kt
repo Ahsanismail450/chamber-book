@@ -12,55 +12,115 @@ import com.example.network.NetworkErrorType
 import com.example.network.NetworkResult
 import com.example.network.PoliceStationOption
 import com.example.network.SearchResultRow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DiaryRepository(
     private val dao: DiaryDao,
     private val api: DsjApiClient,
 ) {
+    private val _activeOwnerUid = MutableStateFlow(SIGNED_OUT_OWNER_UID)
+    val activeOwnerUid: StateFlow<String> = _activeOwnerUid.asStateFlow()
+
+    private fun currentOwnerUid(): String = _activeOwnerUid.value
+
+    /**
+     * Binds the local instant cache strictly to the server-authenticated user UID.
+     * - If upgrading from pre-auth local storage (activeUserUid blank), claims legacy unowned rows once.
+     * - If switching to a different account, clears stale entitlement & sync cursor immediately so
+     *   zero unauthorized plan state or data leaks across accounts.
+     */
+    suspend fun bindAuthenticatedOwner(uid: String): Boolean {
+        val settings = getSettings()
+        val switchedAccount = settings.activeUserUid.isNotBlank() && settings.activeUserUid != uid
+        if (settings.activeUserUid.isBlank()) {
+            dao.claimLegacyUnownedCases(uid)
+        }
+        _activeOwnerUid.value = uid
+        if (settings.activeUserUid != uid) {
+            updateSettings {
+                if (switchedAccount) {
+                    it.copy(
+                        activeUserUid = uid,
+                        lastCloudSyncAt = 0L,
+                        serverPlanCode = "FREE",
+                        serverPlanExpiresAt = 0L,
+                        serverSeatLimit = 1,
+                    )
+                } else {
+                    it.copy(activeUserUid = uid)
+                }
+            }
+        }
+        return switchedAccount
+    }
+
+    /**
+     * Called on sign-out: clears server-synced local cache rows for the outgoing user so no
+     * unauthorized cached data stays readable on-device, while keeping any unsynced PENDING edits
+     * quarantined strictly under that user's ownerUid.
+     */
+    suspend fun clearAuthorizedCacheOnSignOut(outgoingUid: String?) {
+        if (!outgoingUid.isNullOrBlank() && outgoingUid != SIGNED_OUT_OWNER_UID) {
+            dao.purgeSyncedCacheForOwner(outgoingUid)
+        }
+        _activeOwnerUid.value = SIGNED_OUT_OWNER_UID
+    }
+
     @Volatile
     private var memoryDistricts: List<DistrictOption>? = null
     private val memoryStations = ConcurrentHashMap<Int, Pair<Long, List<PoliceStationOption>>>()
     private val memoryJudges = ConcurrentHashMap<Int, Pair<Long, List<JudgeOption>>>()
-    val allCasesWithDetails: Flow<List<CaseWithDetails>> = combine(
-        dao.observeAllCases(),
-        dao.observeAllHearings(),
-        dao.observeAllDisposals(),
-        dao.observeAllManualDates(),
-    ) { cases, hearings, disposals, manualDates ->
-        val hearingsByCase = hearings.groupBy { it.caseId }
-        val disposalsByCase = disposals.associateBy { it.caseId }
-        val manualByCase = manualDates.groupBy { it.caseId }
-        cases.map { caseEntity ->
-            CaseWithDetails(
-                caseEntity = caseEntity,
-                hearings = hearingsByCase[caseEntity.id].orEmpty().sortedWith(compareByDescending<HearingEntity> { it.date }.thenByDescending { it.srNo }),
-                disposal = disposalsByCase[caseEntity.id],
-                manualDates = manualByCase[caseEntity.id].orEmpty().sortedByDescending { it.date },
-            )
+
+    val allCasesWithDetails: Flow<List<CaseWithDetails>> = _activeOwnerUid.flatMapLatest { ownerUid ->
+        combine(
+            dao.observeAllCasesForOwner(ownerUid),
+            dao.observeAllHearings(),
+            dao.observeAllDisposals(),
+            dao.observeAllManualDates(),
+        ) { cases, hearings, disposals, manualDates ->
+            val allowedIds = cases.mapTo(HashSet(cases.size)) { it.id }
+            val hearingsByCase = hearings.filter { it.caseId in allowedIds }.groupBy { it.caseId }
+            val disposalsByCase = disposals.filter { it.caseId in allowedIds }.associateBy { it.caseId }
+            val manualByCase = manualDates.filter { it.caseId in allowedIds }.groupBy { it.caseId }
+            cases.map { caseEntity ->
+                CaseWithDetails(
+                    caseEntity = caseEntity,
+                    hearings = hearingsByCase[caseEntity.id].orEmpty().sortedWith(compareByDescending<HearingEntity> { it.date }.thenByDescending { it.srNo }),
+                    disposal = disposalsByCase[caseEntity.id],
+                    manualDates = manualByCase[caseEntity.id].orEmpty().sortedByDescending { it.date },
+                )
+            }
         }
     }
 
     val settingsFlow: Flow<SettingsEntity> = dao.observeSettings().map { it ?: SettingsEntity() }
 
-    fun observeCaseWithDetails(caseId: Long): Flow<CaseWithDetails?> = combine(
-        dao.observeCaseById(caseId),
-        dao.observeHearingsForCase(caseId),
-        dao.observeDisposalForCase(caseId),
-        dao.observeManualDatesForCase(caseId),
-    ) { caseEntity, hearings, disposal, manualDates ->
-        caseEntity?.let {
-            CaseWithDetails(
-                caseEntity = it,
-                hearings = hearings,
-                disposal = disposal,
-                manualDates = manualDates,
-            )
+    fun observeCaseWithDetails(caseId: Long): Flow<CaseWithDetails?> = _activeOwnerUid.flatMapLatest { ownerUid ->
+        combine(
+            dao.observeCaseByIdForOwner(caseId, ownerUid),
+            dao.observeHearingsForCase(caseId),
+            dao.observeDisposalForCase(caseId),
+            dao.observeManualDatesForCase(caseId),
+        ) { caseEntity, hearings, disposal, manualDates ->
+            caseEntity?.let {
+                CaseWithDetails(
+                    caseEntity = it,
+                    hearings = hearings,
+                    disposal = disposal,
+                    manualDates = manualDates,
+                )
+            }
         }
     }
 
@@ -197,7 +257,8 @@ class DiaryRepository(
             is NetworkResult.Error -> detailResult
             is NetworkResult.Success -> {
                 val detail = detailResult.data
-                val existing = dao.findCase(districtId, detail.caseNo)
+                val ownerUid = currentOwnerUid()
+                val existing = dao.findCaseForOwner(ownerUid, districtId, detail.caseNo)
                 val now = System.currentTimeMillis()
                 val entity = if (existing != null) {
                     mergeDetailPreservingLawyerFields(existing, detail, uuid, now)
@@ -227,6 +288,9 @@ class DiaryRepository(
                         clientName = clientName.trim(),
                         clientPhone = clientPhone.trim(),
                         mySide = mySide.trim(),
+                        ownerUid = ownerUid,
+                        updatedAt = now,
+                        syncStatus = "PENDING",
                     )
                 }
                 val hearings = detail.hearings.map {
@@ -281,7 +345,8 @@ class DiaryRepository(
         notes: String,
     ): Long {
         val cleanNo = caseNo.trim().ifEmpty { "MANUAL-${System.currentTimeMillis() % 100000}" }
-        val existing = dao.findCase(districtId, cleanNo)
+        val ownerUid = currentOwnerUid()
+        val existing = dao.findCaseForOwner(ownerUid, districtId, cleanNo)
         val now = System.currentTimeMillis()
         val entity = CaseEntity(
             id = existing?.id ?: 0L,
@@ -308,6 +373,9 @@ class DiaryRepository(
             clientPhone = clientPhone.trim(),
             mySide = mySide.trim(),
             notes = notes.trim(),
+            ownerUid = ownerUid,
+            updatedAt = now,
+            syncStatus = "PENDING",
         )
         val hearings = if (!nextDateIso.isNullOrBlank()) {
             listOf(
@@ -336,8 +404,9 @@ class DiaryRepository(
      * On failure: NEVER modifies or deletes saved data!
      */
     suspend fun refreshCase(caseId: Long): NetworkResult<CaseEntity> {
-        val existing = dao.getCaseById(caseId)
-            ?: return NetworkResult.Error(NetworkErrorType.PARSE_FAILED, "Case not found locally.")
+        val ownerUid = currentOwnerUid()
+        val existing = dao.getCaseByIdForOwner(caseId, ownerUid)
+            ?: return NetworkResult.Error(NetworkErrorType.PARSE_FAILED, "Case not found in current account.")
         if (existing.uuid.isBlank()) {
             return NetworkResult.Error(
                 NetworkErrorType.PARSE_FAILED,
@@ -399,7 +468,7 @@ class DiaryRepository(
             is NetworkResult.Error -> net
             is NetworkResult.Success -> {
                 val causeList: CauseListData = net.data
-                val activeCases = dao.getAllActiveCasesSnapshot()
+                val activeCases = dao.getActiveCasesSnapshotForOwner(currentOwnerUid())
                 val byCaseNo = activeCases.associateBy { it.caseNo.trim() }
                 var matchedCount = 0
                 // Rule: keep ONLY rows matching saved case numbers; discard the rest!
@@ -438,7 +507,7 @@ class DiaryRepository(
         tag: String,
         archived: Boolean,
     ) {
-        val current = dao.getCaseById(caseId) ?: return
+        val current = dao.getCaseByIdForOwner(caseId, currentOwnerUid()) ?: return
         dao.updateCase(
             current.copy(
                 clientName = clientName.trim(),
@@ -458,35 +527,48 @@ class DiaryRepository(
 
     suspend fun markCaseDateVerified(caseId: Long, effectiveDateIso: String) {
         val now = System.currentTimeMillis()
+        val current = dao.getCaseByIdForOwner(caseId, currentOwnerUid()) ?: return
         dao.markDateVerified(
             caseId = caseId,
             verifiedAt = now,
             verifiedDateIso = effectiveDateIso,
         )
-        val current = dao.getCaseById(caseId)
-        if (current != null) {
-            dao.updateCase(current.copy(updatedAt = now, syncStatus = "PENDING"))
-        }
+        dao.updateCase(current.copy(updatedAt = now, syncStatus = "PENDING"))
     }
 
-    suspend fun getPendingSyncCases(): List<CaseEntity> = dao.getPendingSyncCases()
+    suspend fun getPendingSyncCasesForOwner(ownerUid: String): List<CaseEntity> =
+        dao.getPendingSyncCasesForOwner(ownerUid)
 
     suspend fun getHearingsForCaseSnapshot(caseId: Long): List<HearingEntity> =
         dao.getHearingsForCaseSnapshot(caseId)
 
-    suspend fun markCaseSynced(caseId: Long, remoteId: String, updatedAt: Long) {
-        dao.markCaseSynced(caseId, remoteId, updatedAt)
+    suspend fun markCaseSynced(caseId: Long, ownerUid: String, remoteId: String, updatedAt: Long) {
+        dao.markCaseSynced(caseId, ownerUid, remoteId, updatedAt)
     }
 
-    suspend fun upsertFromCloudPull(incoming: CaseEntity, incomingHearings: List<HearingEntity>) {
-        val existing = dao.findCase(incoming.districtId, incoming.caseNo)
+    /**
+     * Merges a server-authorized case into the local instant cache strictly under [ownerUid].
+     * Soft-deleted remote records are pruned immediately so revoked/deleted data never lingers.
+     */
+    suspend fun upsertFromCloudPull(
+        ownerUid: String,
+        incoming: CaseEntity,
+        incomingHearings: List<HearingEntity>,
+    ) {
+        if (incoming.deletedAt != null && incoming.deletedAt > 0L) {
+            if (incoming.remoteId.isNotBlank()) {
+                dao.deleteSyncedByRemoteId(ownerUid, incoming.remoteId)
+            }
+            return
+        }
+        val scopedIncoming = incoming.copy(ownerUid = ownerUid, syncStatus = "SYNCED")
+        val existing = dao.findCaseForOwner(ownerUid, incoming.districtId, incoming.caseNo)
         if (existing != null) {
             if (existing.syncStatus == "PENDING" && existing.updatedAt > incoming.updatedAt) {
                 return
             }
-            val merged = incoming.copy(
+            val merged = scopedIncoming.copy(
                 id = existing.id,
-                syncStatus = "SYNCED",
                 clientName = incoming.clientName.ifBlank { existing.clientName },
                 clientPhone = incoming.clientPhone.ifBlank { existing.clientPhone },
                 mySide = incoming.mySide.ifBlank { existing.mySide },
@@ -500,14 +582,30 @@ class DiaryRepository(
                 dao.insertHearings(incomingHearings.map { it.copy(id = 0L, caseId = existing.id, syncStatus = "SYNCED") })
             }
         } else {
-            val newId = dao.insertCase(incoming.copy(id = 0L, syncStatus = "SYNCED"))
+            val newId = dao.insertCase(scopedIncoming.copy(id = 0L))
             if (incomingHearings.isNotEmpty()) {
                 dao.insertHearings(incomingHearings.map { it.copy(id = 0L, caseId = newId, syncStatus = "SYNCED") })
             }
         }
     }
 
-    suspend fun clearSampleCases() = dao.deleteSampleCases()
+    /**
+     * Removes any locally cached SYNCED rows whose remoteId is no longer returned/allowed by the server.
+     */
+    suspend fun pruneUnauthorizedSyncedCases(ownerUid: String, allowedRemoteIds: Set<String>) {
+        val localSynced = dao.getSyncedCasesForOwner(ownerUid)
+        for (row in localSynced) {
+            if (row.remoteId.isNotBlank() && row.remoteId !in allowedRemoteIds) {
+                dao.deleteSyncedByRemoteId(ownerUid, row.remoteId)
+            }
+        }
+    }
+
+    suspend fun purgeSyncedCacheForOwner(ownerUid: String) {
+        dao.purgeSyncedCacheForOwner(ownerUid)
+    }
+
+    suspend fun clearSampleCases() = dao.deleteSampleCasesForOwner(currentOwnerUid())
 
     /**
      * Seeds 3 realistic sample cases (Criminal/FIR, Civil, Family) tagged as "Sample"
@@ -516,11 +614,12 @@ class DiaryRepository(
     suspend fun seedSampleCases(): Int {
         val today = CourtDate.todayIso()
         val now = System.currentTimeMillis()
+        val ownerUid = currentOwnerUid()
         var inserted = 0
 
         // 1. Criminal / FIR — Narcotics Cases (S) with multi-court transfer history
         val crimNo = "299453326"
-        if (dao.findCase(30, crimNo) == null) {
+        if (dao.findCaseForOwner(ownerUid, 30, crimNo) == null) {
             val d1 = CourtDate.addDays(today, 2)
             val hPrev = CourtDate.addDays(today, -14)
             val hOld = CourtDate.addDays(today, -36)
@@ -549,6 +648,7 @@ class DiaryRepository(
                 mySide = "Defence",
                 notes = "Sample criminal/FIR case demonstrating CNSA offence search, Urdu stage, and multi-court transfer timeline.",
                 tag = "Sample",
+                ownerUid = ownerUid,
             )
             val crimHearings = listOf(
                 HearingEntity(
@@ -582,7 +682,7 @@ class DiaryRepository(
 
         // 2. Civil — Regular Civil Suit / Suit for Declaration (empty FIR hidden + prior disposal card)
         val civilNo = "277011426"
-        if (dao.findCase(30, civilNo) == null) {
+        if (dao.findCaseForOwner(ownerUid, 30, civilNo) == null) {
             val d2 = CourtDate.addDays(today, 5)
             val civilPrev1 = CourtDate.addDays(today, -16)
             val civilPrev2 = CourtDate.addDays(today, -32)
@@ -607,6 +707,7 @@ class DiaryRepository(
                 mySide = "Petitioner",
                 notes = "Sample civil case showing clean metadata (empty FIR rows hidden) and prior interim disposal note.",
                 tag = "Sample",
+                ownerUid = ownerUid,
             )
             val civilHearings = listOf(
                 HearingEntity(
@@ -648,7 +749,7 @@ class DiaryRepository(
 
         // 3. Family — Civil Appeal / Family Appeal (Argument / Notice stages)
         val famNo = "257830426"
-        if (dao.findCase(30, famNo) == null) {
+        if (dao.findCaseForOwner(ownerUid, 30, famNo) == null) {
             val d3 = CourtDate.addDays(today, 9)
             val famPrev = CourtDate.addDays(today, -15)
             val familyCase = CaseEntity(
@@ -674,6 +775,7 @@ class DiaryRepository(
                 mySide = "Appellant",
                 notes = "Sample family appeal demonstrating Verified Date badge vs Needs check badge.",
                 tag = "Sample",
+                ownerUid = ownerUid,
             )
             val famHearings = listOf(
                 HearingEntity(
@@ -700,33 +802,38 @@ class DiaryRepository(
         return inserted
     }
 
-    suspend fun deleteCase(caseId: Long) = dao.deleteCaseById(caseId)
+    suspend fun deleteCase(caseId: Long) = dao.deleteCaseByIdForOwner(caseId, currentOwnerUid())
 
     suspend fun addManualDate(caseId: Long, dateIso: String, note: String) {
+        if (dao.getCaseByIdForOwner(caseId, currentOwnerUid()) == null) return
         dao.insertManualDate(ManualDateEntity(caseId = caseId, date = dateIso, note = note.trim()))
     }
 
     suspend fun deleteManualDate(id: Long) = dao.deleteManualDateById(id)
 
-    suspend fun getAllActiveCasesSnapshot(): List<CaseEntity> = dao.getAllActiveCasesSnapshot()
+    suspend fun getAllActiveCasesSnapshot(): List<CaseEntity> = dao.getActiveCasesSnapshotForOwner(currentOwnerUid())
 
     suspend fun getBackupSnapshot(): BackupSnapshot {
+        val ownerUid = currentOwnerUid()
+        val scopedCases = dao.getAllCasesSnapshotForOwner(ownerUid)
+        val allowedIds = scopedCases.mapTo(HashSet(scopedCases.size)) { it.id }
         return BackupSnapshot(
-            cases = dao.getAllCasesSnapshot(),
-            hearings = dao.getAllHearingsSnapshot(),
-            disposals = dao.getAllDisposalsSnapshot(),
-            manualDates = dao.getAllManualDatesSnapshot(),
+            cases = scopedCases,
+            hearings = dao.getAllHearingsSnapshot().filter { it.caseId in allowedIds },
+            disposals = dao.getAllDisposalsSnapshot().filter { it.caseId in allowedIds },
+            manualDates = dao.getAllManualDatesSnapshot().filter { it.caseId in allowedIds },
             settings = getSettings(),
         )
     }
 
     suspend fun restoreBackup(snapshot: BackupSnapshot) {
+        val ownerUid = currentOwnerUid()
         dao.restoreBackupAtomically(
-            cases = snapshot.cases,
+            cases = snapshot.cases.map { it.copy(ownerUid = ownerUid, syncStatus = "PENDING") },
             hearings = snapshot.hearings,
             disposals = snapshot.disposals,
             manualDates = snapshot.manualDates,
-            settings = snapshot.settings,
+            settings = snapshot.settings?.copy(activeUserUid = ownerUid),
         )
     }
 
@@ -821,6 +928,7 @@ class DiaryRepository(
     }
 
     companion object {
+        const val SIGNED_OUT_OWNER_UID = "__signed_out__"
         private const val SEVEN_DAYS_MS = 7L * 24L * 60L * 60L * 1000L
     }
 }
