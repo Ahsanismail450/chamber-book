@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.WorkspacePremium
@@ -125,6 +126,7 @@ fun PlansUpgradeScreen(
     lawyerName: String,
     myRequests: List<CloudPaymentRequest>,
     onSubmitPaymentRequest: (PlanCode, PaymentMethod, String, String, String, (Boolean) -> Unit) -> Unit,
+    onOpenChamber: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -229,6 +231,7 @@ fun PlansUpgradeScreen(
                             "Assalam-o-Alaikum,\n\nAccount: $userEmail\nCurrent plan: ${currentPlan.displayName}\n\nHow can we help:\n",
                         )
                     },
+                    onManageChamber = if (isChamberActive) onOpenChamber else null,
                 )
             }
 
@@ -383,16 +386,42 @@ fun PlansUpgradeScreen(
                     highlight = false,
                     accentColor = MaterialTheme.colorScheme.primary,
                     footer = {
-                        TierActionButtons(
-                            planCode = chamberPlan,
-                            actionMode = chamberMode,
-                            primaryLabel = chamberPrimaryLabel,
-                            isHighlighted = false,
-                            onPrimary = { sendUpgradeWhatsApp(chamberPlan) },
-                            onEmailSupport = { sendUpgradeEmail(chamberPlan) },
-                            onSubmitProof = { paymentDialogPlan = chamberPlan },
-                            onCancelPlan = { cancelDialogPlan = currentPlan },
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (isChamberActive) {
+                                Button(
+                                    onClick = onOpenChamber,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 50.dp)
+                                        .testTag("plans_manage_chamber_seats_button"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = wc.accent,
+                                        contentColor = wc.accentInk,
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                                ) {
+                                    Icon(Icons.Default.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Manage Chamber & Seats",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            TierActionButtons(
+                                planCode = chamberPlan,
+                                actionMode = chamberMode,
+                                primaryLabel = chamberPrimaryLabel,
+                                isHighlighted = false,
+                                onPrimary = { sendUpgradeWhatsApp(chamberPlan) },
+                                onEmailSupport = { sendUpgradeEmail(chamberPlan) },
+                                onSubmitProof = { paymentDialogPlan = chamberPlan },
+                                onCancelPlan = { cancelDialogPlan = currentPlan },
+                            )
+                        }
                     },
                 )
             }
@@ -500,6 +529,7 @@ private fun SupportContactCard(
     expiryLabel: String,
     onWhatsApp: () -> Unit,
     onEmail: () -> Unit,
+    onManageChamber: (() -> Unit)? = null,
 ) {
     val wc = WakeelColors
     Surface(
@@ -578,6 +608,28 @@ private fun SupportContactCard(
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (onManageChamber != null) {
+                Button(
+                    onClick = onManageChamber,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("support_manage_chamber_button"),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = wc.primaryAction,
+                        contentColor = wc.primaryActionContent,
+                    ),
+                ) {
+                    Icon(Icons.Default.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Manage Chamber Seats",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
                     )
                 }
             }

@@ -227,3 +227,123 @@ data class CloudSyncSummary(
     val pulledCount: Int = 0,
     val errorMessage: String? = null,
 )
+
+enum class ChamberRole(val code: String, val label: String) {
+    OWNER("OWNER", "Owner"),
+    ASSOCIATE("ASSOCIATE", "Associate"),
+    CLERK("CLERK", "Clerk (Munshi)");
+
+    companion object {
+        fun fromCode(raw: String?): ChamberRole =
+            entries.firstOrNull { it.code.equals(raw, ignoreCase = true) } ?: CLERK
+    }
+}
+
+enum class ChamberInviteStatus(val code: String, val label: String) {
+    OPEN("OPEN", "Active"),
+    CLAIMED("CLAIMED", "Used"),
+    REVOKED("REVOKED", "Revoked");
+
+    companion object {
+        fun fromCode(raw: String?): ChamberInviteStatus =
+            entries.firstOrNull { it.code.equals(raw, ignoreCase = true) } ?: OPEN
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class CloudChamber(
+    @DocumentId val id: String = "",
+    val ownerUid: String = "",
+    val name: String = "",
+    val city: String = "",
+    val seatLimit: Int = 5,
+    val memberUids: List<String> = emptyList(),
+    val lastJoinCode: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null,
+) {
+    companion object {
+        fun fromMap(id: String, data: Map<String, Any?>): CloudChamber = CloudChamber(
+            id = id,
+            ownerUid = data["ownerUid"] as? String ?: "",
+            name = data["name"] as? String ?: "Chamber",
+            city = data["city"] as? String ?: "",
+            seatLimit = (data["seatLimit"] as? Number)?.toInt() ?: 5,
+            memberUids = (data["memberUids"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
+            lastJoinCode = data["lastJoinCode"] as? String ?: "",
+            createdAt = data["createdAt"] as? Timestamp,
+            updatedAt = data["updatedAt"] as? Timestamp,
+        )
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class CloudChamberMember(
+    @DocumentId val id: String = "",
+    val uid: String = "",
+    val email: String = "",
+    val displayName: String = "",
+    val role: String = "CLERK",
+    val status: String = "ACTIVE",
+    val joinCode: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null,
+) {
+    val parsedRole: ChamberRole get() = ChamberRole.fromCode(role)
+
+    companion object {
+        fun fromMap(id: String, data: Map<String, Any?>): CloudChamberMember = CloudChamberMember(
+            id = id,
+            uid = data["uid"] as? String ?: id,
+            email = data["email"] as? String ?: "",
+            displayName = data["displayName"] as? String ?: "",
+            role = data["role"] as? String ?: "CLERK",
+            status = data["status"] as? String ?: "ACTIVE",
+            joinCode = data["joinCode"] as? String ?: "",
+            createdAt = data["createdAt"] as? Timestamp,
+            updatedAt = data["updatedAt"] as? Timestamp,
+        )
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class CloudChamberInvite(
+    @DocumentId val id: String = "",
+    val code: String = "",
+    val chamberId: String = "",
+    val chamberName: String = "",
+    val ownerUid: String = "",
+    val role: String = "CLERK",
+    val inviteeEmail: String = "",
+    val status: String = "OPEN",
+    val claimedByUid: String = "",
+    val expiresAtMillis: Long = 0L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null,
+) {
+    val parsedRole: ChamberRole get() = ChamberRole.fromCode(role)
+    val parsedStatus: ChamberInviteStatus get() = ChamberInviteStatus.fromCode(status)
+    fun isExpired(nowMillis: Long = System.currentTimeMillis()): Boolean =
+        expiresAtMillis in 1..nowMillis
+
+    companion object {
+        fun fromMap(id: String, data: Map<String, Any?>): CloudChamberInvite = CloudChamberInvite(
+            id = id,
+            code = data["code"] as? String ?: id,
+            chamberId = data["chamberId"] as? String ?: "",
+            chamberName = data["chamberName"] as? String ?: "",
+            ownerUid = data["ownerUid"] as? String ?: "",
+            role = data["role"] as? String ?: "CLERK",
+            inviteeEmail = data["inviteeEmail"] as? String ?: "",
+            status = data["status"] as? String ?: "OPEN",
+            claimedByUid = data["claimedByUid"] as? String ?: "",
+            expiresAtMillis = (data["expiresAtMillis"] as? Number)?.toLong() ?: 0L,
+            createdAt = data["createdAt"] as? Timestamp,
+            updatedAt = data["updatedAt"] as? Timestamp,
+        )
+    }
+}
+

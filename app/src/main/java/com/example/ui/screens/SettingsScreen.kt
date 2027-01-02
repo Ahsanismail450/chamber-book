@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
@@ -102,6 +103,7 @@ import kotlinx.coroutines.launch
 
 private enum class SettingsSection {
     ACCOUNT,
+    CHAMBER,
     APPEARANCE,
     NOTIFICATIONS,
     LANGUAGE,
@@ -145,6 +147,10 @@ fun SettingsScreen(
     onExportBackup: suspend (String) -> Result<String>,
     onImportBackup: suspend (String, String) -> Result<Int>,
     onOpenPlans: () -> Unit,
+    onOpenChamber: () -> Unit = {},
+    chamberSummary: String = "",
+    chamberBadge: String = "TEAM",
+    chamberBadgeActive: Boolean = false,
     userEmail: String = "",
     isAdmin: Boolean = false,
     syncSummary: CloudSyncSummary = CloudSyncSummary(),
@@ -323,6 +329,53 @@ fun SettingsScreen(
                             Text("Open Admin Dashboard", fontWeight = FontWeight.Bold)
                         }
                     }
+                }
+            }
+
+            // 0b. Chamber & Seats Accordion (always visible so owners manage seats & staff enter invite codes)
+            item {
+                val resolvedChamberSummary = chamberSummary.ifBlank {
+                    when {
+                        entitlement.canUseSharedChamber -> {
+                            if (isUrdu) "اپنا چیمبر بنائیں اور 5 سیٹیں منظم کریں" else "Set up your chamber & invite up to ${entitlement.seatLimit} seats"
+                        }
+                        else -> {
+                            if (isUrdu) "انوائٹ کوڈ سے جوائن کریں یا چیمبر پیک دیکھیں" else "Join with an invite code or upgrade for 5 seats"
+                        }
+                    }
+                }
+                val isChamberHighlight = chamberBadgeActive || entitlement.canUseSharedChamber
+                AccordionSectionCard(
+                    icon = Icons.Default.Groups,
+                    title = if (isUrdu) "چیمبر اور سیٹیں" else "Chamber & Seats",
+                    summary = resolvedChamberSummary,
+                    badgeText = chamberBadge,
+                    badgeBg = if (isChamberHighlight) wc.successBg else wc.accentSoft,
+                    badgeFg = if (isChamberHighlight) wc.successText else wc.accentSoftText,
+                    expanded = expandedSection == SettingsSection.CHAMBER,
+                    onToggle = { toggleSection(SettingsSection.CHAMBER) },
+                    testTag = "settings_section_chamber",
+                ) {
+                    Text(
+                        text = if (isUrdu) {
+                            "ایسوسی ایٹس اور کلرکس کو سنگل یوز انوائٹ کوڈ کے ذریعے شامل کریں، رول تبدیل کریں، یا کسی بھی وقت سیٹ خالی کریں۔"
+                        } else {
+                            "Invite associates or clerks with a single-use code (WhatsApp share), switch roles, or remove seats anytime. Personal diaries stay private."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    DiaryPrimaryButton(
+                        text = when {
+                            chamberBadgeActive -> if (isUrdu) "چیمبر اور سیٹیں منظم کریں" else "Manage Chamber & Seats"
+                            entitlement.canUseSharedChamber -> if (isUrdu) "چیمبر بنائیں یا جوائن کریں" else "Create or Join Chamber"
+                            else -> if (isUrdu) "انوائٹ کوڈ سے جوائن کریں" else "Join Chamber with Invite Code"
+                        },
+                        onClick = onOpenChamber,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_chamber_seats_button"),
+                    )
                 }
             }
 

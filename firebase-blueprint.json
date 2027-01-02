@@ -43,6 +43,7 @@
         "city": { "type": "string" },
         "seatLimit": { "type": "integer" },
         "memberUids": { "type": "array", "items": { "type": "string" } },
+        "lastJoinCode": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -58,10 +59,30 @@
         "displayName": { "type": "string" },
         "role": { "type": "string", "enum": ["OWNER", "ASSOCIATE", "CLERK"] },
         "status": { "type": "string", "enum": ["ACTIVE", "INVITED", "REMOVED"] },
+        "joinCode": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "role", "status", "createdAt", "updatedAt"]
+    },
+    "ChamberInvite": {
+      "title": "ChamberInvite",
+      "description": "Single-use invite code allowing an associate or clerk to claim one open chamber seat.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "chamberId": { "type": "string" },
+        "chamberName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "role": { "type": "string", "enum": ["ASSOCIATE", "CLERK"] },
+        "inviteeEmail": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "CLAIMED", "REVOKED"] },
+        "claimedByUid": { "type": "string" },
+        "expiresAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "chamberId", "chamberName", "ownerUid", "role", "status", "expiresAtMillis", "createdAt", "updatedAt"]
     },
     "Subscription": {
       "title": "Subscription",
@@ -220,6 +241,10 @@
       {
         "path": "/chambers/{chamberId}/members/{memberUid}",
         "definition": { "entityName": "ChamberMember", "schema": { "$ref": "#/entities/ChamberMember" } }
+      },
+      {
+        "path": "/chamber_invites/{code}",
+        "definition": { "entityName": "ChamberInvite", "schema": { "$ref": "#/entities/ChamberInvite" } }
       },
       {
         "path": "/subscriptions/{scopeId}",

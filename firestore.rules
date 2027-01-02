@@ -74,12 +74,13 @@ service cloud.firestore {
 
     function isValidChamber(data) {
       return data.keys().hasAll(['ownerUid', 'name', 'seatLimit', 'memberUids', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'name', 'city', 'seatLimit', 'memberUids', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'name', 'city', 'seatLimit', 'memberUids', 'lastJoinCode', 'createdAt', 'updatedAt'])
         && strBounded(data.ownerUid, 128)
         && strBounded(data.name, 200) && data.name.size() >= 1
         && optionalStr(data, 'city', 120)
+        && optionalStr(data, 'lastJoinCode', 32)
         && data.seatLimit is int && data.seatLimit >= 1 && data.seatLimit <= 25
-        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 25
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= data.seatLimit
         && data.ownerUid in data.memberUids
         && data.createdAt is timestamp && data.createdAt <= request.time
         && data.updatedAt is timestamp && data.updatedAt <= request.time;
@@ -87,14 +88,62 @@ service cloud.firestore {
 
     function isValidChamberMember(data, memberUid) {
       return data.keys().hasAll(['uid', 'email', 'role', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'joinCode', 'createdAt', 'updatedAt'])
         && data.uid == memberUid
         && strBounded(data.email, 200)
         && optionalStr(data, 'displayName', 160)
+        && optionalStr(data, 'joinCode', 32)
         && data.role in ['OWNER', 'ASSOCIATE', 'CLERK']
         && data.status in ['ACTIVE', 'INVITED', 'REMOVED']
         && data.createdAt is timestamp && data.createdAt <= request.time
         && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChamberInvite(data, code) {
+      return data.keys().hasAll(['code', 'chamberId', 'chamberName', 'ownerUid', 'role', 'status', 'expiresAtMillis', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'code', 'chamberId', 'chamberName', 'ownerUid', 'role',
+          'inviteeEmail', 'status', 'claimedByUid', 'expiresAtMillis',
+          'createdAt', 'updatedAt'
+        ])
+        && data.code == code
+        && code.matches('^[A-Z0-9]{6,12}$')
+        && strBounded(data.chamberId, 128) && data.chamberId.size() >= 1
+        && strBounded(data.chamberName, 200) && data.chamberName.size() >= 1
+        && strBounded(data.ownerUid, 128)
+        && data.role in ['ASSOCIATE', 'CLERK']
+        && optionalStr(data, 'inviteeEmail', 200)
+        && data.status in ['OPEN', 'CLAIMED', 'REVOKED']
+        && optionalStr(data, 'claimedByUid', 128)
+        && data.expiresAtMillis is int && data.expiresAtMillis > 0
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function hasValidOpenInvite(code, chamberId) {
+      return code is string
+        && code.matches('^[A-Z0-9]{6,12}$')
+        && exists(/databases/$(database)/documents/chamber_invites/$(code))
+        && get(/databases/$(database)/documents/chamber_invites/$(code)).data.chamberId == chamberId
+        && get(/databases/$(database)/documents/chamber_invites/$(code)).data.status == 'OPEN'
+        && get(/databases/$(database)/documents/chamber_invites/$(code)).data.expiresAtMillis > request.time.toMillis()
+        && (
+          !('inviteeEmail' in get(/databases/$(database)/documents/chamber_invites/$(code)).data) ||
+          get(/databases/$(database)/documents/chamber_invites/$(code)).data.inviteeEmail == '' ||
+          (
+            request.auth.token.email_verified == true &&
+            request.auth.token.email.lower() == get(/databases/$(database)/documents/chamber_invites/$(code)).data.inviteeEmail.lower()
+          )
+        );
+    }
+
+    function ownerHasChamberSeatQuota(ownerUid, requestedSeats) {
+      return isAdmin() || (
+        exists(/databases/$(database)/documents/subscriptions/$(ownerUid))
+        && get(/databases/$(database)/documents/subscriptions/$(ownerUid)).data.planCode in ['CHAMBER_MONTHLY', 'CHAMBER_ANNUAL']
+        && get(/databases/$(database)/documents/subscriptions/$(ownerUid)).data.status in ['ACTIVE', 'GRACE']
+        && requestedSeats <= get(/databases/$(database)/documents/subscriptions/$(ownerUid)).data.seatLimit
+      );
     }
 
     function isValidSubscription(data) {
@@ -279,27 +328,80 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && isValidId(chamberId)
         && isValidChamber(incoming())
-        && (incoming().ownerUid == request.auth.uid || isAdmin());
+        && (incoming().ownerUid == request.auth.uid || isAdmin())
+        && ownerHasChamberSeatQuota(incoming().ownerUid, incoming().seatLimit);
       allow update: if isSignedIn()
         && isValidChamber(incoming())
         && incoming().ownerUid == existing().ownerUid
         && incoming().createdAt == existing().createdAt
-        && (request.auth.uid == existing().ownerUid || isAdmin());
+        && (
+          isAdmin() ||
+          (
+            request.auth.uid == existing().ownerUid &&
+            ownerHasChamberSeatQuota(existing().ownerUid, incoming().seatLimit)
+          ) ||
+          (
+            // Owner can always remove members / free seats even if Chamber Pack expired
+            request.auth.uid == existing().ownerUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
+            incoming().seatLimit == existing().seatLimit &&
+            incoming().memberUids.size() < existing().memberUids.size() &&
+            existing().memberUids.hasAll(incoming().memberUids)
+          ) ||
+          (
+            // Invited associate/clerk self-joining with a valid single-use invite code
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'lastJoinCode', 'updatedAt']) &&
+            incoming().name == existing().name &&
+            incoming().seatLimit == existing().seatLimit &&
+            existing().memberUids.size() < existing().seatLimit &&
+            incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+            incoming().memberUids.hasAll(existing().memberUids) &&
+            request.auth.uid in incoming().memberUids &&
+            !(request.auth.uid in existing().memberUids) &&
+            hasValidOpenInvite(incoming().lastJoinCode, chamberId)
+          ) ||
+          (
+            // Existing member leaving their own seat voluntarily
+            request.auth.uid in existing().memberUids &&
+            request.auth.uid != existing().ownerUid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
+            incoming().seatLimit == existing().seatLimit &&
+            incoming().memberUids.size() == existing().memberUids.size() - 1 &&
+            existing().memberUids.hasAll(incoming().memberUids) &&
+            !(request.auth.uid in incoming().memberUids)
+          )
+        );
       allow delete: if isSignedIn() && (request.auth.uid == existing().ownerUid || isAdmin());
 
       match /members/{memberUid} {
         allow get: if isSignedIn() && (
           isAdmin() ||
           isOwner(memberUid) ||
-          get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid
+          get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid ||
+          request.auth.uid in get(/databases/$(database)/documents/chambers/$(chamberId)).data.memberUids
         );
         allow list: if isSignedIn() && (
           isAdmin() ||
-          get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid
+          get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid ||
+          request.auth.uid in get(/databases/$(database)/documents/chambers/$(chamberId)).data.memberUids
         );
-        allow create, update: if isSignedIn()
+        allow create: if isSignedIn()
           && isValidId(memberUid)
           && isValidChamberMember(incoming(), memberUid)
+          && (
+            isAdmin() ||
+            getAfter(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid ||
+            (
+              isOwner(memberUid) &&
+              incoming().status == 'ACTIVE' &&
+              hasValidOpenInvite(incoming().joinCode, chamberId) &&
+              incoming().role == get(/databases/$(database)/documents/chamber_invites/$(incoming().joinCode)).data.role
+            )
+          );
+        allow update: if isSignedIn()
+          && isValidChamberMember(incoming(), memberUid)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
           && (
             isAdmin() ||
             get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid
@@ -310,6 +412,55 @@ service cloud.firestore {
           get(/databases/$(database)/documents/chambers/$(chamberId)).data.ownerUid == request.auth.uid
         );
       }
+    }
+
+    // Single-use invite codes for joining a Chamber Pack team safely.
+    match /chamber_invites/{code} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerUid == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidChamberInvite(incoming(), code)
+        && incoming().status == 'OPEN'
+        && (
+          isAdmin() ||
+          (
+            incoming().ownerUid == request.auth.uid &&
+            get(/databases/$(database)/documents/chambers/$(incoming().chamberId)).data.ownerUid == request.auth.uid &&
+            ownerHasChamberSeatQuota(request.auth.uid, get(/databases/$(database)/documents/chambers/$(incoming().chamberId)).data.seatLimit)
+          )
+        );
+      allow update: if isSignedIn()
+        && isValidChamberInvite(incoming(), code)
+        && incoming().code == existing().code
+        && incoming().chamberId == existing().chamberId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().role == existing().role
+        && incoming().get('inviteeEmail', '') == existing().get('inviteeEmail', '')
+        && incoming().expiresAtMillis == existing().expiresAtMillis
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().status in ['OPEN', 'REVOKED']
+          ) ||
+          (
+            existing().status == 'OPEN' &&
+            existing().expiresAtMillis > request.time.toMillis() &&
+            incoming().status == 'CLAIMED' &&
+            incoming().claimedByUid == request.auth.uid &&
+            request.auth.uid in getAfter(/databases/$(database)/documents/chambers/$(existing().chamberId)).data.memberUids &&
+            (
+              !('inviteeEmail' in existing()) ||
+              existing().inviteeEmail == '' ||
+              (
+                request.auth.token.email_verified == true &&
+                request.auth.token.email.lower() == existing().inviteeEmail.lower()
+              )
+            )
+          )
+        );
+      allow delete: if isSignedIn() && (isAdmin() || existing().ownerUid == request.auth.uid);
     }
 
     // Authoritative subscriptions — NEVER client-writable! Only admins/server upgrade plans.

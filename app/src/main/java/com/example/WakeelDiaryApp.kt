@@ -3,6 +3,7 @@ package com.example
 import android.app.Application
 import com.example.ads.AdMobManager
 import com.example.billing.SubscriptionManager
+import com.example.cloud.ChamberRepository
 import com.example.cloud.CloudRepository
 import com.example.data.DiaryRepository
 import com.example.data.WakeelDatabase
@@ -26,6 +27,9 @@ class AppContainer(private val application: Application) {
     }
     val cloudRepository: CloudRepository? by lazy {
         firestore?.let { CloudRepository(it) }
+    }
+    val chamberRepository: ChamberRepository? by lazy {
+        firestore?.let { ChamberRepository(it) }
     }
 }
 

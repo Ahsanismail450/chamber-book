@@ -10,6 +10,10 @@ import com.example.billing.EntitlementState
 import com.example.billing.PlanCode
 import com.example.cloud.AuthFlowResult
 import com.example.cloud.AuthHelper
+import com.example.cloud.ChamberRole
+import com.example.cloud.CloudChamber
+import com.example.cloud.CloudChamberInvite
+import com.example.cloud.CloudChamberMember
 import com.example.cloud.CloudPaymentRequest
 import com.example.cloud.CloudSubscription
 import com.example.cloud.CloudSyncSummary
@@ -37,6 +41,7 @@ import kotlinx.coroutines.launch
 class CloudViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as WakeelDiaryApp).container
     private val cloudRepo = container.cloudRepository
+    private val chamberRepo = container.chamberRepository
     private val localRepo = container.repository
     private val subManager = container.subscriptionManager
     val adMobManager = container.adMobManager
@@ -80,6 +85,18 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
     private val _adminSubscriptions = MutableStateFlow<Map<String, CloudSubscription>>(emptyMap())
     val adminSubscriptions: StateFlow<Map<String, CloudSubscription>> = _adminSubscriptions.asStateFlow()
 
+    private val _myChamber = MutableStateFlow<CloudChamber?>(null)
+    val myChamber: StateFlow<CloudChamber?> = _myChamber.asStateFlow()
+
+    private val _chamberMembers = MutableStateFlow<List<CloudChamberMember>>(emptyList())
+    val chamberMembers: StateFlow<List<CloudChamberMember>> = _chamberMembers.asStateFlow()
+
+    private val _chamberInvites = MutableStateFlow<List<CloudChamberInvite>>(emptyList())
+    val chamberInvites: StateFlow<List<CloudChamberInvite>> = _chamberInvites.asStateFlow()
+
+    private val _chamberBusy = MutableStateFlow(false)
+    val chamberBusy: StateFlow<Boolean> = _chamberBusy.asStateFlow()
+
     private val _syncSummary = MutableStateFlow(CloudSyncSummary())
     val syncSummary: StateFlow<CloudSyncSummary> = _syncSummary.asStateFlow()
 
@@ -87,7 +104,9 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
     val toastMessage: SharedFlow<String> = _toastMessage.asSharedFlow()
 
     private var userStreamJobs: List<Job> = emptyList()
+    private var chamberDetailJobs: List<Job> = emptyList()
     private var adminStreamJobs: List<Job> = emptyList()
+    private var observedChamberId: String? = null
     private var autoSignInJob: Job? = null
     private var interactiveSignInJob: Job? = null
     private var autoSignInAttempted = false
@@ -125,6 +144,7 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                         _adminPaymentRequests.value = emptyList()
                         _adminUsers.value = emptyList()
                         _adminSubscriptions.value = emptyMap()
+                        clearChamberState()
                         _syncSummary.value = CloudSyncSummary()
                     }
                 }
@@ -220,6 +240,7 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
             _entitlementSynced.value = false
             _showAds.value = false
             adMobManager.updateEligibility(allowed = false, ownerUid = null)
+            clearChamberState()
             _syncSummary.value = CloudSyncSummary()
             AuthHelper.signOut(context)
             _toastMessage.emit("Signed out safely. Server-synced cache cleared from this device.")
@@ -320,7 +341,61 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                 .catch { emit(emptyList()) }
                 .collect { _myPaymentRequests.value = it }
         }
-        userStreamJobs = listOf(subJob, reqJob)
+        val chRepo = chamberRepo
+        val chamberJob = if (chRepo != null) {
+            viewModelScope.launch {
+                chRepo.observeMyChambers(user.uid)
+                    .catch { emit(emptyList()) }
+                    .collect { chambers ->
+                        val active = chambers.firstOrNull()
+                        _myChamber.value = active
+                        if (active?.id != observedChamberId) {
+                            attachChamberDetailListeners(active, user.uid)
+                        }
+                    }
+            }
+        } else null
+        userStreamJobs = listOfNotNull(subJob, reqJob, chamberJob)
+    }
+
+    private fun attachChamberDetailListeners(chamber: CloudChamber?, currentUid: String) {
+        chamberDetailJobs.forEach { it.cancel() }
+        chamberDetailJobs = emptyList()
+        observedChamberId = chamber?.id
+        val chRepo = chamberRepo ?: return
+        if (chamber == null) {
+            _chamberMembers.value = emptyList()
+            _chamberInvites.value = emptyList()
+            return
+        }
+        val mJob = viewModelScope.launch {
+            chRepo.observeMembers(chamber.id)
+                .catch { emit(emptyList()) }
+                .collect { _chamberMembers.value = it }
+        }
+        val iJob = if (chamber.ownerUid == currentUid) {
+            viewModelScope.launch {
+                chRepo.observeMyInvites(currentUid)
+                    .catch { emit(emptyList()) }
+                    .collect { list ->
+                        _chamberInvites.value = list.filter { it.chamberId == chamber.id }
+                    }
+            }
+        } else {
+            _chamberInvites.value = emptyList()
+            null
+        }
+        chamberDetailJobs = listOfNotNull(mJob, iJob)
+    }
+
+    private fun clearChamberState() {
+        chamberDetailJobs.forEach { it.cancel() }
+        chamberDetailJobs = emptyList()
+        observedChamberId = null
+        _myChamber.value = null
+        _chamberMembers.value = emptyList()
+        _chamberInvites.value = emptyList()
+        _chamberBusy.value = false
     }
 
     private fun attachAdminListeners() {
@@ -490,9 +565,155 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun createChamber(
+        name: String,
+        city: String,
+        displayNameFallback: String,
+        onComplete: (Boolean) -> Unit = {},
+    ) {
+        val user = _currentUser.value ?: return onComplete(false)
+        val chRepo = chamberRepo ?: return onComplete(false)
+        val seatLimit = _entitlement.value.seatLimit.coerceAtLeast(5)
+        if (!_entitlement.value.canUseSharedChamber) {
+            viewModelScope.launch { _toastMessage.emit("Upgrade to Chamber Pack to create a multi-seat chamber.") }
+            return onComplete(false)
+        }
+        viewModelScope.launch {
+            _chamberBusy.value = true
+            chRepo.createChamber(user, name, city, seatLimit, displayNameFallback)
+                .onSuccess { chamber ->
+                    _toastMessage.emit("Chamber \"${chamber.name}\" created with ${chamber.seatLimit} seats!")
+                    onComplete(true)
+                }
+                .onFailure { err ->
+                    _toastMessage.emit(err.message ?: "Could not create chamber.")
+                    onComplete(false)
+                }
+            _chamberBusy.value = false
+        }
+    }
+
+    fun updateChamberDetails(name: String, city: String, onComplete: (Boolean) -> Unit = {}) {
+        val chamber = _myChamber.value ?: return onComplete(false)
+        val chRepo = chamberRepo ?: return onComplete(false)
+        viewModelScope.launch {
+            _chamberBusy.value = true
+            chRepo.updateChamberDetails(chamber.id, name, city)
+                .onSuccess {
+                    _toastMessage.emit("Chamber details updated.")
+                    onComplete(true)
+                }
+                .onFailure { err ->
+                    _toastMessage.emit(err.message ?: "Could not update chamber.")
+                    onComplete(false)
+                }
+            _chamberBusy.value = false
+        }
+    }
+
+    fun createChamberInvite(
+        role: ChamberRole,
+        inviteeEmail: String,
+        onCreated: (CloudChamberInvite?) -> Unit = {},
+    ) {
+        val chamber = _myChamber.value ?: return onCreated(null)
+        val chRepo = chamberRepo ?: return onCreated(null)
+        viewModelScope.launch {
+            _chamberBusy.value = true
+            chRepo.createInvite(chamber, role, inviteeEmail)
+                .onSuccess { invite ->
+                    _toastMessage.emit("Invite code ${invite.code} created for ${role.label}.")
+                    onCreated(invite)
+                }
+                .onFailure { err ->
+                    _toastMessage.emit(err.message ?: "Could not create invite code.")
+                    onCreated(null)
+                }
+            _chamberBusy.value = false
+        }
+    }
+
+    fun revokeChamberInvite(code: String) {
+        val chRepo = chamberRepo ?: return
+        viewModelScope.launch {
+            _chamberBusy.value = true
+            chRepo.revokeInvite(code)
+                .onSuccess { _toastMessage.emit("Invite code $code revoked.") }
+                .onFailure { err -> _toastMessage.emit(err.message ?: "Could not revoke invite.") }
+            _chamberBusy.value = false
+        }
+    }
+
+    fun joinChamberWithCode(
+        code: String,
+        displayNameFallback: String,
+        onComplete: (Boolean) -> Unit = {},
+    ) {
+        val user = _currentUser.value ?: return onComplete(false)
+        val chRepo = chamberRepo ?: return onComplete(false)
+        viewModelScope.launch {
+            _chamberBusy.value = true
+            chRepo.joinChamberWithCode(user, code, displayNameFallback)
+                .onSuccess { chamberName ->
+                    _toastMessage.emit("Joined $chamberName! Your seat is now active.")
+                    onComplete(true)
+                }
+                .onFailure { err ->
+                    _toastMessage.emit(err.message ?: "Could not join chamber.")
+                    onComplete(false)
+                }
+            _chamberBusy.value = false
+        }
+    }
+
+    fun updateChamberMemberRole(memberUid: String, newRole: ChamberRole) {
+        val chamber = _myChamber.value ?: return
+        val chRepo = chamberRepo ?: return
+        viewModelScope.launch {
+            _chamberBusy.value = true
+            chRepo.updateMemberRole(chamber.id, memberUid, newRole)
+                .onSuccess { _toastMessage.emit("Updated seat role to ${newRole.label}.") }
+                .onFailure { err -> _toastMessage.emit(err.message ?: "Could not update role.") }
+            _chamberBusy.value = false
+        }
+    }
+
+    fun removeChamberMember(member: CloudChamberMember) {
+        val chamber = _myChamber.value ?: return
+        val chRepo = chamberRepo ?: return
+        viewModelScope.launch {
+            _chamberBusy.value = true
+            chRepo.removeMember(chamber.id, chamber.ownerUid, member.uid)
+                .onSuccess {
+                    val label = member.displayName.ifBlank { member.email }.ifBlank { "Member" }
+                    _toastMessage.emit("Removed $label. Seat is now open.")
+                }
+                .onFailure { err ->
+                    _toastMessage.emit(err.message ?: "Could not remove member.")
+                }
+            _chamberBusy.value = false
+        }
+    }
+
+    fun leaveChamber() {
+        val chamber = _myChamber.value ?: return
+        val user = _currentUser.value ?: return
+        val chRepo = chamberRepo ?: return
+        viewModelScope.launch {
+            _chamberBusy.value = true
+            chRepo.leaveChamber(chamber.id, user.uid, chamber.ownerUid)
+                .onSuccess { _toastMessage.emit("Left ${chamber.name}.") }
+                .onFailure { err -> _toastMessage.emit(err.message ?: "Could not leave chamber.") }
+            _chamberBusy.value = false
+        }
+    }
+
     private fun cancelAllListeners() {
         userStreamJobs.forEach { it.cancel() }
         userStreamJobs = emptyList()
+        chamberDetailJobs.forEach { it.cancel() }
+        chamberDetailJobs = emptyList()
+        observedChamberId = null
         adminStreamJobs.forEach { it.cancel() }
         adminStreamJobs = emptyList()
     }

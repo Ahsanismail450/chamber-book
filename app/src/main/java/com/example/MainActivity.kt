@@ -87,6 +87,7 @@ import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.CalendarScreen
 import com.example.ui.screens.CaseDetailScreen
 import com.example.ui.screens.CauseListScreen
+import com.example.ui.screens.ChamberSeatsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PlansUpgradeScreen
 import com.example.ui.screens.SettingsScreen
@@ -102,6 +103,7 @@ object AppRoutes {
     const val CASE_DETAIL = "case_detail/{caseId}"
     const val SETTINGS = "settings"
     const val PLANS = "plans"
+    const val CHAMBER = "chamber"
     const val ADMIN = "admin"
     const val CAUSE_LIST = "cause_list"
     const val VISITING_CARD = "visiting_card"
@@ -199,6 +201,10 @@ fun WakeelDiaryRoot(
     val adminPaymentRequests by cloudVm.adminPaymentRequests.collectAsStateWithLifecycle()
     val adminUsers by cloudVm.adminUsers.collectAsStateWithLifecycle()
     val adminSubscriptions by cloudVm.adminSubscriptions.collectAsStateWithLifecycle()
+    val myChamber by cloudVm.myChamber.collectAsStateWithLifecycle()
+    val chamberMembers by cloudVm.chamberMembers.collectAsStateWithLifecycle()
+    val chamberInvites by cloudVm.chamberInvites.collectAsStateWithLifecycle()
+    val chamberBusy by cloudVm.chamberBusy.collectAsStateWithLifecycle()
     val filters by vm.filters.collectAsStateWithLifecycle()
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -346,6 +352,7 @@ fun WakeelDiaryRoot(
                             liveEntitlement.isPaidActive -> "PRO"
                             else -> ""
                         },
+                        onOpenChamber = { navController.navigate(AppRoutes.CHAMBER) },
                         adSlot = if (showAds) {
                             {
                                 AdBannerCard(
@@ -489,6 +496,26 @@ fun WakeelDiaryRoot(
                         onExportBackup = vm::exportEncryptedBackup,
                         onImportBackup = vm::importEncryptedBackup,
                         onOpenPlans = { navController.navigate(AppRoutes.PLANS) },
+                        onOpenChamber = { navController.navigate(AppRoutes.CHAMBER) },
+                        chamberSummary = when {
+                            myChamber != null && myChamber?.ownerUid == currentUser?.uid -> {
+                                val ch = myChamber!!
+                                "${ch.name} · ${ch.memberUids.size}/${ch.seatLimit} seats used"
+                            }
+                            myChamber != null -> "${myChamber!!.name} · Active seat"
+                            liveEntitlement.canUseSharedChamber -> "Create your chamber (${liveEntitlement.seatLimit} seats ready)"
+                            else -> "Join with an invite code or upgrade"
+                        },
+                        chamberBadge = when {
+                            myChamber != null && myChamber?.ownerUid == currentUser?.uid -> {
+                                val ch = myChamber!!
+                                "OWNER · ${ch.memberUids.size}/${ch.seatLimit}"
+                            }
+                            myChamber != null -> "MEMBER"
+                            liveEntitlement.canUseSharedChamber -> "SETUP"
+                            else -> "TEAM"
+                        },
+                        chamberBadgeActive = myChamber != null,
                         userEmail = currentUser?.email.orEmpty(),
                         isAdmin = isAdmin,
                         syncSummary = syncSummary,
@@ -533,6 +560,50 @@ fun WakeelDiaryRoot(
                         lawyerName = settings.lawyerName.ifBlank { currentUser?.displayName.orEmpty() },
                         myRequests = myPaymentRequests,
                         onSubmitPaymentRequest = cloudVm::submitPaymentRequest,
+                        onOpenChamber = { navController.navigate(AppRoutes.CHAMBER) },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+
+                composable(AppRoutes.CHAMBER) {
+                    val displayFallback = settings.lawyerName.ifBlank { currentUser?.displayName.orEmpty() }
+                    ChamberSeatsScreen(
+                        entitlement = liveEntitlement,
+                        currentUid = currentUser?.uid.orEmpty(),
+                        defaultChamberName = settings.chamberName.ifBlank {
+                            if (displayFallback.isNotBlank()) "$displayFallback Chamber" else ""
+                        },
+                        defaultCity = settings.lawyerCity,
+                        chamber = myChamber,
+                        members = chamberMembers,
+                        invites = chamberInvites,
+                        isBusy = chamberBusy,
+                        onCreateChamber = { name, city ->
+                            cloudVm.createChamber(name, city, displayFallback)
+                        },
+                        onUpdateChamber = { name, city ->
+                            cloudVm.updateChamberDetails(name, city)
+                        },
+                        onCreateInvite = { role, email ->
+                            cloudVm.createChamberInvite(role, email)
+                        },
+                        onRevokeInvite = { code ->
+                            cloudVm.revokeChamberInvite(code)
+                        },
+                        onJoinWithCode = { code ->
+                            cloudVm.joinChamberWithCode(code, displayFallback)
+                        },
+                        onUpdateMemberRole = { memberUid, newRole ->
+                            cloudVm.updateChamberMemberRole(memberUid, newRole)
+                        },
+                        onRemoveMember = { member ->
+                            cloudVm.removeChamberMember(member)
+                        },
+                        onLeaveChamber = {
+                            cloudVm.leaveChamber()
+                        },
+                        onOpenPlans = { navController.navigate(AppRoutes.PLANS) },
+                        onNotify = { msg -> cloudVm.emitNotice(msg) },
                         onBack = { navController.popBackStack() },
                     )
                 }

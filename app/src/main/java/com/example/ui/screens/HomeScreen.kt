@@ -44,6 +44,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -117,6 +118,7 @@ fun HomeScreen(
     onSendTestPush: () -> Unit,
     signedInDisplayName: String = "",
     planBadgeLabel: String = "",
+    onOpenChamber: () -> Unit = {},
     adSlot: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -132,6 +134,7 @@ fun HomeScreen(
     val safeOpenSettings = rememberDebouncedClick(onClick = onOpenSettings)
     val safeOpenVisitingCard = rememberDebouncedClick(onClick = onOpenVisitingCard)
     val safeOpenCauseList = rememberDebouncedClick(onClick = onOpenCauseList)
+    val safeOpenChamber = rememberDebouncedClick(onClick = onOpenChamber)
     val safeToggleLanguage = rememberDebouncedClick(windowMs = 300L, onClick = onToggleLanguage)
 
     val hasSampleCases = remember(summary.allCases) {
@@ -200,21 +203,50 @@ fun HomeScreen(
                             )
                         }
                         if (planBadgeLabel.isNotBlank() && !planBadgeLabel.equals("FREE", ignoreCase = true)) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = ChamberGold.copy(alpha = 0.22f),
-                                border = BorderStroke(1.dp, ChamberGold.copy(alpha = 0.65f)),
-                            ) {
-                                Text(
-                                    text = planBadgeLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    ),
-                                    color = ChamberGold,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                                )
+                            val isChamberBadge = planBadgeLabel.equals("CHAMBER", ignoreCase = true)
+                            if (isChamberBadge) {
+                                Box(
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable(onClick = safeOpenChamber)
+                                        .testTag("home_chamber_badge"),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = ChamberGold.copy(alpha = 0.22f),
+                                        border = BorderStroke(1.dp, ChamberGold.copy(alpha = 0.65f)),
+                                    ) {
+                                        Text(
+                                            text = planBadgeLabel,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            ),
+                                            color = ChamberGold,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                }
+                            } else {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = ChamberGold.copy(alpha = 0.22f),
+                                    border = BorderStroke(1.dp, ChamberGold.copy(alpha = 0.65f)),
+                                ) {
+                                    Text(
+                                        text = planBadgeLabel,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        color = ChamberGold,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                    )
+                                }
                             }
                         }
                     }
