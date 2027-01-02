@@ -7,18 +7,24 @@ import com.example.data.DiaryRepository
 import com.example.data.WakeelDatabase
 import com.example.network.DsjApiClient
 import com.example.notifications.ReminderScheduler
+import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 
-class AppContainer(application: Application) {
+class AppContainer(private val application: Application) {
     val database: WakeelDatabase = WakeelDatabase.getInstance(application)
     val apiClient: DsjApiClient = DsjApiClient(application)
     val repository: DiaryRepository = DiaryRepository(database.diaryDao(), apiClient)
     val reminderScheduler: ReminderScheduler = ReminderScheduler(application)
     val subscriptionManager: SubscriptionManager = SubscriptionManager()
-    val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(
-        application.getString(R.string.firestore_database_id),
-    )
-    val cloudRepository: CloudRepository = CloudRepository(firestore)
+    val firestore: FirebaseFirestore? by lazy {
+        runCatching {
+            if (FirebaseApp.getApps(application).isEmpty()) return@runCatching null
+            FirebaseFirestore.getInstance(application.getString(R.string.firestore_database_id))
+        }.getOrNull()
+    }
+    val cloudRepository: CloudRepository? by lazy {
+        firestore?.let { CloudRepository(it) }
+    }
 }
 
 class WakeelDiaryApp : Application() {

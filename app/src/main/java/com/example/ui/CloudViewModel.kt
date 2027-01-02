@@ -145,9 +145,10 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun onUserAuthenticated(user: FirebaseUser) {
+        val repo = cloudRepo ?: return
         viewModelScope.launch {
             val localSettings = localRepo.getSettings()
-            val profileResult = cloudRepo.ensureUserProfile(user, localSettings)
+            val profileResult = repo.ensureUserProfile(user, localSettings)
             profileResult.onSuccess { profile ->
                 // Populate lawyerName automatically on first sign-in if local profile is blank
                 if (localSettings.lawyerName.isBlank()) {
@@ -173,7 +174,7 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
             val pendingCount = runCatching { localRepo.getPendingSyncCases().size }.getOrDefault(0)
             _syncSummary.update { it.copy(pendingCount = pendingCount) }
 
-            val adminFlag = cloudRepo.checkIsAdmin(user)
+            val adminFlag = repo.checkIsAdmin(user)
             _isAdmin.value = adminFlag
             if (adminFlag) {
                 attachAdminListeners()
@@ -182,7 +183,7 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
         // Attach owner listeners
         val subJob = viewModelScope.launch {
-            cloudRepo.observeSubscription(user.uid)
+            repo.observeSubscription(user.uid)
                 .catch { err ->
                     val code = generateSequence(err) { it.cause }
                         .filterIsInstance<FirebaseFirestoreException>()
@@ -207,7 +208,7 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
                 }
         }
         val reqJob = viewModelScope.launch {
-            cloudRepo.observeMyPaymentRequests(user.uid)
+            repo.observeMyPaymentRequests(user.uid)
                 .catch { emit(emptyList()) }
                 .collect { _myPaymentRequests.value = it }
         }
@@ -215,19 +216,20 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun attachAdminListeners() {
+        val repo = cloudRepo ?: return
         adminStreamJobs.forEach { it.cancel() }
         val rJob = viewModelScope.launch {
-            cloudRepo.observeAllPaymentRequestsForAdmin()
+            repo.observeAllPaymentRequestsForAdmin()
                 .catch { emit(emptyList()) }
                 .collect { _adminPaymentRequests.value = it }
         }
         val uJob = viewModelScope.launch {
-            cloudRepo.observeAllUsersForAdmin()
+            repo.observeAllUsersForAdmin()
                 .catch { emit(emptyList()) }
                 .collect { _adminUsers.value = it }
         }
         val sJob = viewModelScope.launch {
-            cloudRepo.observeAllSubscriptionsForAdmin()
+            repo.observeAllSubscriptionsForAdmin()
                 .catch { emit(emptyMap()) }
                 .collect { _adminSubscriptions.value = it }
         }
@@ -236,8 +238,9 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncProfileToCloud(settings: SettingsEntity) {
         val user = _currentUser.value ?: return
+        val repo = cloudRepo ?: return
         viewModelScope.launch {
-            cloudRepo.updateUserProfileFromSettings(user.uid, settings, user.displayName.orEmpty())
+            repo.updateUserProfileFromSettings(user.uid, settings, user.displayName.orEmpty())
         }
     }
 
@@ -246,11 +249,15 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
             viewModelScope.launch { _toastMessage.emit("Please sign in with Google to sync.") }
             return
         }
+        val repo = cloudRepo ?: run {
+            viewModelScope.launch { _toastMessage.emit("Cloud database is not configured in this build.") }
+            return
+        }
         if (_syncSummary.value.isSyncing) return
         viewModelScope.launch {
             val localSettings = localRepo.getSettings()
             _syncSummary.update { it.copy(isSyncing = true, errorMessage = null) }
-            val result = cloudRepo.syncCasesWithRoom(
+            val result = repo.syncCasesWithRoom(
                 uid = user.uid,
                 localRepo = localRepo,
                 lastSyncAtMillis = localSettings.lastCloudSyncAt,
@@ -288,8 +295,13 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
             onComplete(false)
             return
         }
+        val repo = cloudRepo ?: run {
+            viewModelScope.launch { _toastMessage.emit("Cloud database is not configured in this build.") }
+            onComplete(false)
+            return
+        }
         viewModelScope.launch {
-            cloudRepo.submitPaymentRequest(
+            repo.submitPaymentRequest(
                 user = user,
                 userName = lawyerNameFallback.ifBlank { user.displayName.orEmpty() },
                 planCode = planCode,
@@ -308,9 +320,10 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
     fun approvePaymentRequest(request: CloudPaymentRequest, reviewNote: String = "") {
         val adminEmail = _currentUser.value?.email.orEmpty()
+        val repo = cloudRepo ?: return
         if (!_isAdmin.value || adminEmail.isBlank()) return
         viewModelScope.launch {
-            cloudRepo.approvePaymentRequestAdmin(
+            repo.approvePaymentRequestAdmin(
                 request = request,
                 adminEmail = adminEmail,
                 reviewNote = reviewNote.ifBlank { "Payment verified and plan activated." },
@@ -324,9 +337,10 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
     fun rejectPaymentRequest(request: CloudPaymentRequest, reviewNote: String) {
         val adminEmail = _currentUser.value?.email.orEmpty()
+        val repo = cloudRepo ?: return
         if (!_isAdmin.value || adminEmail.isBlank()) return
         viewModelScope.launch {
-            cloudRepo.rejectPaymentRequestAdmin(
+            repo.rejectPaymentRequestAdmin(
                 request = request,
                 adminEmail = adminEmail,
                 reviewNote = reviewNote,
@@ -340,9 +354,10 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
     fun assignPlanManually(targetUserId: String, planCode: PlanCode, daysValid: Int = 30) {
         val adminEmail = _currentUser.value?.email.orEmpty()
+        val repo = cloudRepo ?: return
         if (!_isAdmin.value || adminEmail.isBlank()) return
         viewModelScope.launch {
-            cloudRepo.assignPlanAdmin(targetUserId, planCode, daysValid, adminEmail)
+            repo.assignPlanAdmin(targetUserId, planCode, daysValid, adminEmail)
                 .onSuccess {
                     _toastMessage.emit("Updated plan to ${planCode.displayName}")
                 }
