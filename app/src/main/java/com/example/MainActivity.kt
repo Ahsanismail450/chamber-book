@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
                 val cloudVm: CloudViewModel = viewModel()
                 val currentUser by cloudVm.currentUser.collectAsStateWithLifecycle()
                 val authLoading by cloudVm.authLoading.collectAsStateWithLifecycle()
+                val authStatusText by cloudVm.authStatusText.collectAsStateWithLifecycle()
                 val authError by cloudVm.authError.collectAsStateWithLifecycle()
                 val context = LocalContext.current
 
@@ -158,6 +159,7 @@ class MainActivity : ComponentActivity() {
                 if (user == null) {
                     AuthScreen(
                         isLoading = authLoading,
+                        statusText = authStatusText,
                         errorMessage = authError,
                         onGoogleSignIn = { cloudVm.signInWithGoogle(context) },
                         onAttemptAutoSignIn = { cloudVm.tryAutoSignIn(context) },

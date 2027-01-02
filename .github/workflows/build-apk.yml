@@ -70,6 +70,37 @@ jobs:
             echo "Found app/google-services.json in repository."
           fi
 
+      - name: Verify Firebase SHA-1 and OAuth client config
+        run: |
+          if [ -f app/google-services.json ] && [ -f debug.keystore ]; then
+            KS_SHA1=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | awk '/SHA1:/ {gsub(":","",$2); print tolower($2); exit}')
+            python3 - "$KS_SHA1" <<'PY'
+          import json, sys
+          ks_sha1 = sys.argv[1].strip().lower()
+          data = json.load(open("app/google-services.json", "r", encoding="utf-8"))
+          clients = data.get("client", [])
+          matched = None
+          for c in clients:
+              pkg = c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              if pkg == "com.aistudio.wakeeldiary.pkcwrt":
+                  matched = c
+                  break
+          if not matched:
+              print("::warning::app/google-services.json does not contain package com.aistudio.wakeeldiary.pkcwrt")
+              sys.exit(0)
+          oauth = matched.get("oauth_client", [])
+          android_hashes = [o.get("android_info", {}).get("certificate_hash", "").lower() for o in oauth if o.get("client_type") == 1]
+          has_web = any(o.get("client_type") == 3 for o in oauth)
+          print(f"Keystore SHA-1: {ks_sha1}")
+          print(f"Firebase Android SHA-1s: {android_hashes}")
+          print(f"Has Web OAuth client (client_type 3): {has_web}")
+          if ks_sha1 not in android_hashes:
+              print(f"::warning::Keystore SHA-1 ({ks_sha1}) is NOT registered in app/google-services.json ({android_hashes}). Google Sign-In will fail until they match.")
+          if not has_web:
+              print("::warning::No client_type 3 Web OAuth client found in app/google-services.json. default_web_client_id will be missing.")
+          PY
+          fi
+
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew || true
 

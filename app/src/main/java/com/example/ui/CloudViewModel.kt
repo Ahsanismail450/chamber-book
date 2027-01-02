@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.WakeelDiaryApp
 import com.example.billing.EntitlementState
 import com.example.billing.PlanCode
+import com.example.cloud.AuthFlowResult
 import com.example.cloud.AuthHelper
 import com.example.cloud.CloudPaymentRequest
 import com.example.cloud.CloudSubscription
@@ -16,6 +17,7 @@ import com.example.cloud.PaymentMethod
 import com.example.data.SettingsEntity
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +48,9 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
     private val _authLoading = MutableStateFlow(false)
     val authLoading: StateFlow<Boolean> = _authLoading.asStateFlow()
 
+    private val _authStatusText = MutableStateFlow<String?>(null)
+    val authStatusText: StateFlow<String?> = _authStatusText.asStateFlow()
+
     private val _authError = MutableStateFlow<String?>(null)
     val authError: StateFlow<String?> = _authError.asStateFlow()
 
@@ -75,6 +80,9 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
     private var userStreamJobs: List<Job> = emptyList()
     private var adminStreamJobs: List<Job> = emptyList()
+    private var autoSignInJob: Job? = null
+    private var interactiveSignInJob: Job? = null
+    private var autoSignInAttempted = false
     private var activeUid: String? = null
 
     init {
@@ -91,15 +99,15 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             AuthHelper.authStateFlow().collect { user ->
-                _currentUser.value = user
-                _authInitialized.value = true
-                if (user?.uid != activeUid) {
-                    val previousUid = activeUid
-                    activeUid = user?.uid
-                    cancelAllListeners()
-                    if (user != null) {
-                        onUserAuthenticated(user)
-                    } else {
+                if (user != null) {
+                    handleAuthenticatedUser(user)
+                } else {
+                    _currentUser.value = null
+                    _authInitialized.value = true
+                    if (activeUid != null) {
+                        val previousUid = activeUid
+                        activeUid = null
+                        cancelAllListeners()
                         localRepo.clearAuthorizedCacheOnSignOut(previousUid)
                         _entitlement.value = subManager.currentEntitlement()
                         _isAdmin.value = false
@@ -114,32 +122,68 @@ class CloudViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun handleAuthenticatedUser(user: FirebaseUser) {
+        _currentUser.value = user
+        _authInitialized.value = true
+        _authError.value = null
+        if (user.uid != activeUid) {
+            activeUid = user.uid
+            cancelAllListeners()
+            onUserAuthenticated(user)
+        }
+    }
+
     fun tryAutoSignIn(context: Context) {
-        viewModelScope.launch {
-            if (_currentUser.value != null) return@launch
-            AuthHelper.attemptAutoSignIn(context)
+        if (autoSignInAttempted || _currentUser.value != null || _authLoading.value) return
+        if (interactiveSignInJob?.isActive == true) return
+        autoSignInAttempted = true
+        autoSignInJob = viewModelScope.launch {
+            try {
+                when (val result = AuthHelper.attemptAutoSignIn(context)) {
+                    is AuthFlowResult.Success -> handleAuthenticatedUser(result.user)
+                    is AuthFlowResult.Failure -> _authError.value = result.message
+                    is AuthFlowResult.Cancelled -> Unit
+                }
+            } catch (e: CancellationException) {
+                throw e
+            }
         }
     }
 
     fun signInWithGoogle(context: Context) {
-        viewModelScope.launch {
+        if (interactiveSignInJob?.isActive == true) return
+        autoSignInJob?.cancel()
+        autoSignInJob = null
+        interactiveSignInJob = viewModelScope.launch {
             _authLoading.value = true
+            _authStatusText.value = "Opening Google Sign-In…"
             _authError.value = null
-            AuthHelper.onGoogleSignInClicked(context)
-                .onSuccess {
-                    _authError.value = null
+            try {
+                when (
+                    val result = AuthHelper.onGoogleSignInClicked(
+                        context = context,
+                        onStatusUpdate = { status -> _authStatusText.value = status },
+                    )
+                ) {
+                    is AuthFlowResult.Success -> handleAuthenticatedUser(result.user)
+                    is AuthFlowResult.Failure -> _authError.value = result.message
+                    is AuthFlowResult.Cancelled -> Unit
                 }
-                .onFailure { err ->
-                    val msg = err.message ?: "Google Sign-In failed."
-                    if (!msg.equals("Sign-in cancelled.", ignoreCase = true)) {
-                        _authError.value = msg
-                    }
-                }
-            _authLoading.value = false
+            } catch (e: CancellationException) {
+                throw e
+            } finally {
+                _authLoading.value = false
+                _authStatusText.value = null
+            }
         }
     }
 
     fun signOut(context: Context) {
+        autoSignInJob?.cancel()
+        autoSignInJob = null
+        interactiveSignInJob?.cancel()
+        interactiveSignInJob = null
+        autoSignInAttempted = false
         viewModelScope.launch {
             val outgoingUid = activeUid ?: _currentUser.value?.uid
             cancelAllListeners()

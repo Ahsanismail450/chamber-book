@@ -53,6 +53,7 @@ import com.example.ui.theme.WakeelColors
 @Composable
 fun AuthScreen(
     isLoading: Boolean,
+    statusText: String? = null,
     errorMessage: String?,
     onGoogleSignIn: () -> Unit,
     onAttemptAutoSignIn: () -> Unit,
@@ -60,9 +61,16 @@ fun AuthScreen(
 ) {
     val wc = WakeelColors
     val context = LocalContext.current
+    val scrollState = rememberScrollState()
 
     LaunchedEffect(context) {
         onAttemptAutoSignIn()
+    }
+
+    LaunchedEffect(errorMessage) {
+        if (!errorMessage.isNullOrBlank()) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
     }
 
     Box(
@@ -93,7 +101,7 @@ fun AuthScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 460.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -179,6 +187,7 @@ fun AuthScreen(
 
             GoogleSignInButton(
                 text = "Sign in with Google",
+                loadingText = statusText ?: "Signing in…",
                 isLoading = isLoading,
                 onClick = onGoogleSignIn,
             )
