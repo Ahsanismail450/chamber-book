@@ -1,9 +1,13 @@
 package com.example.ui.screens
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,10 +30,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,23 +55,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.core.rememberDebouncedClick
 import com.example.data.SettingsEntity
 import com.example.share.CardTheme
 import com.example.share.LawyerCardRenderer
 import com.example.ui.components.DiaryCard
+import com.example.ui.components.DiaryNoticeBanner
+import com.example.ui.components.DiaryNoticeTone
 import com.example.ui.components.DiaryPrimaryButton
 import com.example.ui.components.JudicialCurvedHeader
 import com.example.ui.components.UnofficialDisclaimerFooter
 import com.example.ui.theme.WakeelColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 @Composable
 fun VisitingCardScreen(
@@ -139,11 +149,55 @@ fun VisitingCardScreen(
         }
     }
 
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var photoHintMessage by remember { mutableStateOf<String?>(null) }
+
     // Zero-permission Android Photo Picker (Play-policy compliant)
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
     ) { uri ->
+        photoHintMessage = null
         if (uri != null) onPickProfilePhoto(uri)
+    }
+
+    // Direct Camera capture via FileProvider URI
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { saved ->
+        val capturedUri = pendingCameraUri
+        pendingCameraUri = null
+        if (saved && capturedUri != null) {
+            photoHintMessage = null
+            onPickProfilePhoto(capturedUri)
+        }
+    }
+
+    val launchCameraCapture: () -> Unit = {
+        runCatching {
+            val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+            val photoFile = File(dir, "profile_capture_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                photoFile,
+            )
+            pendingCameraUri = uri
+            cameraLauncher.launch(uri)
+        }.onFailure {
+            pendingCameraUri = null
+            photoHintMessage = "Could not open camera on this device. Please choose a photo from Gallery."
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            photoHintMessage = null
+            launchCameraCapture()
+        } else {
+            photoHintMessage = "Camera permission denied. Allow camera in settings or pick a photo from Gallery."
+        }
     }
 
     val safeShare = rememberDebouncedClick(windowMs = 600L) {
@@ -295,7 +349,13 @@ fun VisitingCardScreen(
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else {
-                                Icon(Icons.Default.Badge, contentDescription = null, tint = wc.accentSoftText, modifier = Modifier.size(30.dp))
+                                Image(
+                                    painter = painterResource(id = R.drawable.chamberbook_logo_watermark),
+                                    contentDescription = "ChamberBook logo",
+                                    colorFilter = ColorFilter.tint(wc.accentSoftText),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.size(38.dp),
+                                )
                             }
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -304,13 +364,38 @@ fun VisitingCardScreen(
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             )
                             Text(
-                                text = if (isUrdu) "آف لائن محفوظ رہتی ہے — کارڈ پر گول سنہری فریم میں نظر آتی ہے" else "Stored offline on your phone. Shown in a gold-ringed frame.",
+                                text = if (isUrdu) "کیمرہ یا گیلری سے منتخب کریں — آف لائن محفوظ رہتی ہے" else "Take a photo or choose from Gallery. Stored offline on your phone.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
+                    photoHintMessage?.let { hint ->
+                        DiaryNoticeBanner(text = hint, tone = DiaryNoticeTone.WARNING)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = {
+                                val granted = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.CAMERA,
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) {
+                                    launchCameraCapture()
+                                } else {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("capture_profile_photo_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(if (isUrdu) "کیمرہ" else "Camera", maxLines = 1)
+                        }
                         OutlinedButton(
                             onClick = {
                                 photoPicker.launch(
@@ -323,14 +408,14 @@ fun VisitingCardScreen(
                                 .testTag("pick_profile_photo_button"),
                             shape = RoundedCornerShape(12.dp),
                         ) {
-                            Icon(Icons.Default.AddAPhoto, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (avatarBitmap != null) "Change photo" else "Choose photo")
+                            Text(if (isUrdu) "گیلری" else "Gallery", maxLines = 1)
                         }
                         if (avatarBitmap != null) {
                             IconButton(
                                 onClick = onRemoveProfilePhoto,
-                                modifier = Modifier.size(48.dp),
+                                modifier = Modifier.size(48.dp).testTag("remove_profile_photo_button"),
                             ) {
                                 Icon(Icons.Default.Delete, contentDescription = "Remove profile photo", tint = wc.dangerText)
                             }

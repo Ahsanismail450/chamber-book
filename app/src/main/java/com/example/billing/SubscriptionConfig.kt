@@ -93,6 +93,8 @@ object SubscriptionConfig {
     const val CHAMBER_ANNUAL_LABEL: String = "PKR 39,999/yr"
     const val ADMIN_EMAIL: String = "ahsanismail675@gmail.com"
     const val SUPPORT_EMAIL: String = "ahsanismail675@gmail.com"
+    const val SUPPORT_WHATSAPP_DISPLAY: String = "0308-5142102"
+    const val SUPPORT_WHATSAPP_INTL: String = "923085142102"
 }
 
 enum class SubscriptionStatus {

@@ -9,9 +9,12 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.media.ExifInterface
 import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
@@ -84,6 +87,7 @@ object LawyerCardRenderer {
     @Volatile private var cachedSerif: Typeface? = null
     @Volatile private var cachedSans: Typeface? = null
     @Volatile private var cachedUrdu: Typeface? = null
+    @Volatile private var cachedLogoMark: Bitmap? = null
 
     private val cardCache = object : LruCache<String, Bitmap>(8) {
         override fun sizeOf(key: String, value: Bitmap): Int = 1
@@ -101,9 +105,18 @@ object LawyerCardRenderer {
         cachedUrdu ?: (ResourcesCompat.getFont(context, R.font.noto_nastaliq_urdu) ?: Typeface.DEFAULT)
             .also { cachedUrdu = it }
 
+    private fun getChamberLogo(context: Context): Bitmap? {
+        val current = cachedLogoMark
+        if (current != null && !current.isRecycled) return current
+        return runCatching {
+            BitmapFactory.decodeResource(context.resources, R.drawable.chamberbook_logo_watermark)
+        }.getOrNull()?.also { cachedLogoMark = it }
+    }
+
     private fun cacheKey(item: CaseWithDetails, lawyer: SettingsEntity, theme: CardTheme, todayIso: String): String {
         val c = item.caseEntity
         return listOf(
+            "case_v2_logo",
             c.id, c.lastCheckedAt, c.nextDate.orEmpty(), c.titleEn, c.titleUr,
             c.stage, c.category, c.judgeName, c.causeListSerialNo ?: -1,
             item.effectiveNextDate(todayIso).orEmpty(),
@@ -115,7 +128,7 @@ object LawyerCardRenderer {
 
     private fun visitingCardCacheKey(lawyer: SettingsEntity, theme: CardTheme, caseCount: Int): String =
         listOf(
-            "vcard",
+            "vcard_v2_logo",
             lawyer.lawyerName, lawyer.barLicenseNo, lawyer.chamberName, lawyer.lawyerPhone,
             lawyer.lawyerCity, lawyer.lawyerEmail, lawyer.lawyerWebsite, lawyer.lawyerBio,
             lawyer.lawyerPhotoPath,
@@ -124,22 +137,40 @@ object LawyerCardRenderer {
         ).joinToString("|")
 
     /**
-     * Copies a photo chosen via Android's zero-permission Photo Picker into app-private storage,
-     * center-cropped & scaled to 512x512 JPEG for offline use on the advocate's visiting card.
+     * Copies a photo from Android Photo Picker or Camera into app-private storage,
+     * corrects EXIF rotation, center-crops & scales to 512x512 JPEG for offline use on the visiting card.
      */
     fun saveProfilePhotoFromUri(context: Context, uri: Uri): String? {
         return runCatching {
-            val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream)
+            val orientation = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { exifStream ->
+                    ExifInterface(exifStream).getAttributeInt(
+                        ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL,
+                    )
+                } ?: ExifInterface.ORIENTATION_NORMAL
+            }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { s ->
+                BitmapFactory.decodeStream(s, null, boundsOpts)
+            }
+            val sampleSize = computeInSampleSize(boundsOpts.outWidth, boundsOpts.outHeight, 1024)
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
             } ?: return null
 
-            val side = min(raw.width, raw.height)
-            val x = (raw.width - side) / 2
-            val y = (raw.height - side) / 2
-            val cropped = Bitmap.createBitmap(raw, x, y, side, side)
+            val rotated = applyExifOrientation(decoded, orientation)
+            if (rotated != decoded) decoded.recycle()
+
+            val side = min(rotated.width, rotated.height)
+            val x = (rotated.width - side) / 2
+            val y = (rotated.height - side) / 2
+            val cropped = Bitmap.createBitmap(rotated, x, y, side, side)
             val scaled = Bitmap.createScaledBitmap(cropped, 512, 512, true)
-            if (cropped != raw && cropped != scaled) cropped.recycle()
-            if (raw != scaled) raw.recycle()
+            if (cropped != rotated && cropped != scaled) cropped.recycle()
+            if (rotated != scaled) rotated.recycle()
 
             val outFile = File(context.filesDir, "lawyer_profile.jpg")
             FileOutputStream(outFile).use { fos ->
@@ -149,6 +180,38 @@ object LawyerCardRenderer {
             cardCache.evictAll()
             outFile.absolutePath
         }.getOrNull()
+    }
+
+    private fun computeInSampleSize(width: Int, height: Int, maxDim: Int): Int {
+        var sample = 1
+        val largest = maxOf(width, height)
+        while (largest / sample > maxDim * 2) {
+            sample *= 2
+        }
+        return sample
+    }
+
+    private fun applyExifOrientation(bitmap: Bitmap, orientation: Int): Bitmap {
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.postScale(-1f, 1f)
+            }
+            else -> return bitmap
+        }
+        return runCatching {
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        }.getOrDefault(bitmap)
     }
 
     fun loadProfileBitmap(path: String): Bitmap? {
@@ -353,7 +416,7 @@ object LawyerCardRenderer {
         }
         canvas.drawText("CASE HEARING NOTICE", 84f, 148f, brandPaint)
 
-        drawScalesEmblem(canvas, width - 140f, 128f, theme.accent)
+        drawChamberLogoEmblem(context, canvas, width - 134f, 124f, 76f, theme.accent, alpha = 235)
 
         val c = item.caseEntity
         val effectiveDate = item.effectiveNextDate(todayIso)
@@ -601,6 +664,18 @@ object LawyerCardRenderer {
         }
         canvas.drawCircle(width * 0.92f, height * 0.1f, 340f, glowPaint)
 
+        // Centered ChamberBook logo watermark background
+        val watermarkAlpha = if (theme == CardTheme.IVORY_CLASSIC) 22 else 28
+        drawChamberLogoEmblem(
+            context = context,
+            canvas = canvas,
+            cx = width / 2f,
+            cy = height / 2f,
+            size = 430f,
+            tintColor = theme.accent,
+            alpha = watermarkAlpha,
+        )
+
         // Double gold hairline border
         val outerBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -627,8 +702,16 @@ object LawyerCardRenderer {
         }
         canvas.drawText("CHAMBERBOOK  •  ADVOCATE CARD", 74f, 92f, brandPaint)
 
-        // Top-right scales emblem
-        drawScalesEmblem(canvas, width - 108f, 88f, theme.accent)
+        // Top-right ChamberBook scroll-and-quill logo mark
+        drawChamberLogoEmblem(
+            context = context,
+            canvas = canvas,
+            cx = width - 108f,
+            cy = 88f,
+            size = 64f,
+            tintColor = theme.accent,
+            alpha = 240,
+        )
 
         // Circular gold-ringed advocate portrait (left column)
         val cx = 208f
@@ -837,14 +920,41 @@ object LawyerCardRenderer {
         context.startActivity(Intent.createChooser(intent, "Send hearing reminder"))
     }
 
-    private fun drawScalesEmblem(canvas: Canvas, cx: Float, cy: Float, color: Int) {
+    private fun drawChamberLogoEmblem(
+        context: Context,
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        size: Float,
+        tintColor: Int,
+        alpha: Int = 255,
+    ) {
+        val logo = getChamberLogo(context)
+        if (logo != null) {
+            val aspect = logo.width.toFloat() / logo.height.toFloat().coerceAtLeast(1f)
+            val drawW = if (aspect >= 1f) size else size * aspect
+            val drawH = if (aspect >= 1f) size / aspect else size
+            val dst = RectF(cx - drawW / 2f, cy - drawH / 2f, cx + drawW / 2f, cy + drawH / 2f)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                colorFilter = PorterDuffColorFilter(tintColor, PorterDuff.Mode.SRC_IN)
+                this.alpha = alpha
+            }
+            canvas.drawBitmap(logo, null, dst, paint)
+        } else {
+            drawScalesEmblem(canvas, cx, cy, tintColor, alpha)
+        }
+    }
+
+    private fun drawScalesEmblem(canvas: Canvas, cx: Float, cy: Float, color: Int, alpha: Int = 255) {
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color
+            this.alpha = alpha
             style = Paint.Style.STROKE
             strokeWidth = 5f
         }
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.color = color
+            this.alpha = alpha
             style = Paint.Style.FILL
         }
         canvas.drawLine(cx, cy - 32f, cx, cy + 32f, stroke)
