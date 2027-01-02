@@ -31,29 +31,43 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Ensure debug keystore exists
+      - name: Ensure debug keystore matches Firebase SHA-1
         run: |
           if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+            if [ -f debug.keystore.base64 ]; then
+              tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
+              echo "Decoded debug.keystore from debug.keystore.base64 (matches Firebase SHA-1)."
+            else
+              echo "::warning::debug.keystore.base64 not found; generating a fresh keystore (Google Sign-In SHA-1 may not match Firebase)."
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
           fi
 
       - name: Restore google-services.json from secret (if missing)
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
           if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
             echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON secret."
+          elif [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n ' | base64 -d > app/google-services.json
+            echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
           elif [ ! -f app/google-services.json ]; then
-            echo "::warning::app/google-services.json is missing. APK will compile, but add GOOGLE_SERVICES_JSON secret to enable Google Sign-In and Firestore."
+            echo "::warning::app/google-services.json is missing. Add GOOGLE_SERVICES_JSON in GitHub Secrets so Google Sign-In and Firestore work in the APK."
+            echo "### ⚠️ Missing Firebase Config" >> "$GITHUB_STEP_SUMMARY"
+            echo "Add a repository secret named \`GOOGLE_SERVICES_JSON\` containing \`app/google-services.json\` to enable Google Sign-In and Firestore." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Found app/google-services.json in repository."
           fi
 
       - name: Ensure Gradle wrapper is executable
