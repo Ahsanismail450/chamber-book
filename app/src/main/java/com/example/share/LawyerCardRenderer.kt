@@ -23,6 +23,7 @@ import android.util.LruCache
 import androidx.core.content.FileProvider
 import androidx.core.content.res.ResourcesCompat
 import com.example.R
+import com.example.billing.PlanCode
 import com.example.core.CourtDate
 import com.example.core.CourtTaxonomy
 import com.example.data.CaseWithDetails
@@ -128,10 +129,10 @@ object LawyerCardRenderer {
 
     private fun visitingCardCacheKey(lawyer: SettingsEntity, theme: CardTheme, caseCount: Int): String =
         listOf(
-            "vcard_v2_logo",
+            "vcard_v3_plan",
             lawyer.lawyerName, lawyer.barLicenseNo, lawyer.chamberName, lawyer.lawyerPhone,
             lawyer.lawyerCity, lawyer.lawyerEmail, lawyer.lawyerWebsite, lawyer.lawyerBio,
-            lawyer.lawyerPhotoPath,
+            lawyer.lawyerPhotoPath, lawyer.serverPlanCode,
             File(lawyer.lawyerPhotoPath).takeIf { lawyer.lawyerPhotoPath.isNotBlank() }?.lastModified() ?: 0L,
             theme.name, caseCount,
         ).joinToString("|")
@@ -777,6 +778,23 @@ object LawyerCardRenderer {
         canvas.drawText(chamberText.take(40), rx, ry + 26f, chamberPaint)
         ry += 44f
 
+        val plan = PlanCode.fromCode(lawyer.serverPlanCode)
+        val planBadgeText = when {
+            plan.isChamber -> "★ CHAMBER"
+            plan.isPaid -> "★ PRO"
+            else -> "ADVOCATE"
+        }
+        val planBadgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (plan.isPaid) theme.accent else theme.surface
+        }
+        val planBadgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create(sans, Typeface.BOLD)
+            textSize = 17f
+            letterSpacing = 0.08f
+            color = if (plan.isPaid) theme.accentText else theme.secondaryText
+        }
+        val pw = planBadgeTextPaint.measureText(planBadgeText) + 28f
+
         if (lawyer.barLicenseNo.isNotBlank()) {
             val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = theme.surface }
             val barText = "BAR LICENSE: ${lawyer.barLicenseNo.uppercase()}"
@@ -789,9 +807,19 @@ object LawyerCardRenderer {
             val bw = barTextPaint.measureText(barText) + 34f
             canvas.drawRoundRect(RectF(rx, ry + 6f, rx + bw, ry + 48f), 10f, 10f, badgePaint)
             canvas.drawText(barText, rx + 17f, ry + 34f, barTextPaint)
+
+            // Draw verified plan badge pill beside the Bar License
+            val px = rx + bw + 12f
+            if (px + pw <= width - 40f) {
+                canvas.drawRoundRect(RectF(px, ry + 6f, px + pw, ry + 48f), 10f, 10f, planBadgePaint)
+                canvas.drawText(planBadgeText, px + 14f, ry + 34f, planBadgeTextPaint)
+            }
             ry += 62f
         } else {
-            ry += 12f
+            // Draw verified plan badge pill
+            canvas.drawRoundRect(RectF(rx, ry + 6f, rx + pw, ry + 48f), 10f, 10f, planBadgePaint)
+            canvas.drawText(planBadgeText, rx + 14f, ry + 34f, planBadgeTextPaint)
+            ry += 62f
         }
 
         if (lawyer.lawyerBio.isNotBlank()) {

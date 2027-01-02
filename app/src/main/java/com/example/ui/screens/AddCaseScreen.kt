@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.billing.EntitlementState
 import com.example.core.CourtDate
 import com.example.data.SettingsEntity
 import com.example.network.CauseListRow
@@ -69,6 +70,9 @@ fun AddCaseScreen(
     uiState: AddCaseUiState,
     settings: SettingsEntity,
     existingCaseNos: Set<String> = emptySet(),
+    entitlement: EntitlementState = EntitlementState(),
+    activeCaseCount: Int = existingCaseNos.size,
+    onOpenPlans: () -> Unit = {},
     onPrepare: () -> Unit,
     onDistrictSelected: (Int) -> Unit,
     onReloadCaptcha: () -> Unit,
@@ -151,6 +155,22 @@ fun AddCaseScreen(
                         shape = SegmentedButtonDefaults.itemShape(1, 2),
                         modifier = Modifier.testTag("add_mode_manual"),
                     ) { Text("Manual Entry") }
+                }
+            }
+
+            if (!entitlement.canAddUnlimitedCases && activeCaseCount >= (entitlement.maxCases ?: 25)) {
+                item {
+                    DiaryNoticeBanner(
+                        title = if (isUrdu) "مفت پلان کی حد (${activeCaseCount}/${entitlement.maxCases ?: 25})" else "Free Plan Limit (${activeCaseCount}/${entitlement.maxCases ?: 25} cases)",
+                        text = if (isUrdu) {
+                            "آپ کے پاس 25 مفت کیسز کی حد مکمل ہو چکی ہے۔ تمام 36 اضلاع میں لامحدود مقدمات کے لیے ایڈووکیٹ پرو یا چیمبر پیک میں اپ گریڈ کریں۔"
+                        } else {
+                            "You have reached the 25-case limit on the Free plan. Upgrade to Advocate Pro or Chamber Pack for unlimited cases across all Punjab districts."
+                        },
+                        tone = DiaryNoticeTone.WARNING,
+                        actionLabel = if (isUrdu) "اپ گریڈ کریں" else "Upgrade Plan",
+                        onAction = onOpenPlans,
+                    )
                 }
             }
 

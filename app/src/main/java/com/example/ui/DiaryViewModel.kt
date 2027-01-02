@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.WakeelDiaryApp
 import com.example.billing.EntitlementState
+import com.example.billing.SubscriptionConfig
 import com.example.core.CourtDate
 import com.example.core.PunjabDistricts
 import com.example.core.UrduText
@@ -56,8 +57,22 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
     private val container = (application as WakeelDiaryApp).container
     private val repo = container.repository
     private val scheduler = container.reminderScheduler
+    private val subManager = container.subscriptionManager
+    val entitlement: EntitlementState = subManager.currentEntitlement()
 
-    val entitlement: EntitlementState = container.subscriptionManager.currentEntitlement()
+    suspend fun isAtCaseLimit(): Boolean {
+        val currentSettings = repo.getSettings()
+        val evaluated = subManager.evaluate(
+            planCodeRaw = currentSettings.serverPlanCode,
+            serverStatus = "ACTIVE",
+            expiresAtMillis = currentSettings.serverPlanExpiresAt,
+            seatLimit = currentSettings.serverSeatLimit,
+        )
+        if (evaluated.canAddUnlimitedCases) return false
+        val maxCases = evaluated.maxCases ?: SubscriptionConfig.FREE_TIER_CASE_LIMIT
+        val activeCount = repo.getAllActiveCasesSnapshot().size
+        return activeCount >= maxCases
+    }
 
     val settings: StateFlow<SettingsEntity> = repo.settingsFlow.stateIn(
         scope = viewModelScope,
@@ -494,6 +509,12 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         val districtName = state.districts.firstOrNull { it.id == state.selectedDistrictId }?.name
             ?: PunjabDistricts.nameForId(state.selectedDistrictId)
         viewModelScope.launch {
+            if (isAtCaseLimit()) {
+                val limitMsg = "Free tier limit reached (25 cases). Upgrade to Advocate Pro or Chamber Pack for unlimited cases across all Punjab districts."
+                _addCaseState.update { it.copy(isSavingDetail = false, errorMessage = limitMsg) }
+                emitMessage(limitMsg)
+                return@launch
+            }
             _addCaseState.update { it.copy(isSavingDetail = true, errorMessage = null) }
             val hadZeroCases = repo.getAllActiveCasesSnapshot().isEmpty()
             when (
@@ -623,6 +644,12 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
         val districtName = state.districts.firstOrNull { it.id == districtId }?.name
             ?: PunjabDistricts.nameForId(districtId)
         viewModelScope.launch {
+            if (isAtCaseLimit()) {
+                val limitMsg = "Free tier limit reached (25 cases). Upgrade to Advocate Pro or Chamber Pack for unlimited cases across all Punjab districts."
+                _addCaseState.update { it.copy(causeListError = limitMsg) }
+                emitMessage(limitMsg)
+                return@launch
+            }
             val hadZeroCases = repo.getAllActiveCasesSnapshot().isEmpty()
             var savedCount = 0
             var failedCount = 0
@@ -738,6 +765,12 @@ class DiaryViewModel(application: Application) : AndroidViewModel(application) {
             ?: PunjabDistricts.nameForId(districtId)
 
         viewModelScope.launch {
+            if (isAtCaseLimit()) {
+                val limitMsg = "Free tier limit reached (25 cases). Upgrade to Advocate Pro or Chamber Pack for unlimited cases across all Punjab districts."
+                _addCaseState.update { it.copy(errorMessage = limitMsg) }
+                emitMessage(limitMsg)
+                return@launch
+            }
             val hadZeroCases = repo.getAllActiveCasesSnapshot().isEmpty()
             val id = repo.addManualCase(
                 districtId = districtId,

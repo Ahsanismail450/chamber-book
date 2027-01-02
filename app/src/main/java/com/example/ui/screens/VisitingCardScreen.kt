@@ -63,7 +63,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.billing.EntitlementState
 import com.example.core.rememberDebouncedClick
 import com.example.data.SettingsEntity
 import com.example.share.CardTheme
@@ -73,7 +75,10 @@ import com.example.ui.components.DiaryNoticeBanner
 import com.example.ui.components.DiaryNoticeTone
 import com.example.ui.components.DiaryPrimaryButton
 import com.example.ui.components.JudicialCurvedHeader
+import com.example.ui.components.StatusTagBadge
 import com.example.ui.components.UnofficialDisclaimerFooter
+import com.example.ui.theme.ChamberGold
+import com.example.ui.theme.ChamberGoldInk
 import com.example.ui.theme.WakeelColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -82,6 +87,7 @@ import java.io.File
 @Composable
 fun VisitingCardScreen(
     settings: SettingsEntity,
+    entitlement: EntitlementState = EntitlementState(),
     trackedCaseCount: Int,
     onBack: () -> Unit,
     onSaveProfile: (
@@ -97,6 +103,7 @@ fun VisitingCardScreen(
     onPickProfilePhoto: (Uri) -> Unit,
     onRemoveProfilePhoto: () -> Unit,
     onShareVisitingCard: (CardTheme) -> Unit,
+    onOpenPlans: () -> Unit = {},
     showBackButton: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -212,12 +219,72 @@ fun VisitingCardScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isUrdu) "پروفائل اور وزٹنگ کارڈ" else "Advocate Profile",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
-                    )
+                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = if (isUrdu) "پروفائل اور وزٹنگ کارڈ" else "Advocate Profile",
+                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        val badgeText = when {
+                            entitlement.planCode.isChamber -> "CHAMBER"
+                            entitlement.isPaidActive -> "PRO"
+                            else -> "FREE"
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(7.dp),
+                            color = when {
+                                entitlement.planCode.isChamber -> ChamberGold.copy(alpha = 0.28f)
+                                entitlement.isPaidActive -> wc.accent.copy(alpha = 0.26f)
+                                else -> Color.White.copy(alpha = 0.16f)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                when {
+                                    entitlement.planCode.isChamber -> ChamberGold
+                                    entitlement.isPaidActive -> wc.accent
+                                    else -> Color.White.copy(alpha = 0.5f)
+                                },
+                            ),
+                            modifier = Modifier.clickable(onClick = onOpenPlans),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
+                            ) {
+                                if (entitlement.isPaidActive) {
+                                    Text(
+                                        text = "★",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        color = if (entitlement.planCode.isChamber) ChamberGold else wc.accent,
+                                    )
+                                }
+                                Text(
+                                    text = badgeText,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.5.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = 0.4.sp,
+                                    ),
+                                    color = when {
+                                        entitlement.planCode.isChamber -> ChamberGold
+                                        entitlement.isPaidActive -> wc.accent
+                                        else -> Color.White
+                                    },
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
                     Text(
                         text = if (isUrdu) "تصویر، بار لائسنس اور ڈیجیٹل کارڈ شیئر کریں" else "Chamber identity, Bar license & shareable visiting card",
                         style = MaterialTheme.typography.bodySmall,

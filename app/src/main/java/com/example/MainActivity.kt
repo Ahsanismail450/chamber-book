@@ -350,9 +350,10 @@ fun WakeelDiaryRoot(
                         planBadgeLabel = when {
                             liveEntitlement.planCode.isChamber -> "CHAMBER"
                             liveEntitlement.isPaidActive -> "PRO"
-                            else -> ""
+                            else -> "FREE"
                         },
                         onOpenChamber = { navController.navigate(AppRoutes.CHAMBER) },
+                        onOpenPlans = { navController.navigate(AppRoutes.PLANS) },
                         adSlot = if (showAds) {
                             {
                                 AdBannerCard(
@@ -394,6 +395,9 @@ fun WakeelDiaryRoot(
                         uiState = addCaseState,
                         settings = settings,
                         existingCaseNos = existingCaseNos,
+                        entitlement = liveEntitlement,
+                        activeCaseCount = summary.stats.totalActive,
+                        onOpenPlans = { navController.navigate(AppRoutes.PLANS) },
                         onPrepare = vm::prepareAddCaseScreen,
                         onDistrictSelected = vm::selectDistrict,
                         onReloadCaptcha = { vm.loadSearchCaptcha(freshSession = false) },
@@ -457,6 +461,7 @@ fun WakeelDiaryRoot(
                     val context = LocalContext.current
                     VisitingCardScreen(
                         settings = settings,
+                        entitlement = liveEntitlement,
                         trackedCaseCount = summary.stats.totalActive,
                         onBack = { navigateTopLevel(AppRoutes.HOME) },
                         onSaveProfile = { name, barNo, chamber, phone, city, email, website, bio ->
@@ -477,6 +482,7 @@ fun WakeelDiaryRoot(
                         onPickProfilePhoto = { uri -> vm.saveLawyerProfilePhoto(context, uri) },
                         onRemoveProfilePhoto = vm::clearLawyerProfilePhoto,
                         onShareVisitingCard = { theme -> vm.shareVisitingCard(context, theme) },
+                        onOpenPlans = { navController.navigate(AppRoutes.PLANS) },
                         showBackButton = false,
                     )
                 }

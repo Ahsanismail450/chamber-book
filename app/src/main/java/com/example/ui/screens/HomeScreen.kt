@@ -119,6 +119,7 @@ fun HomeScreen(
     signedInDisplayName: String = "",
     planBadgeLabel: String = "",
     onOpenChamber: () -> Unit = {},
+    onOpenPlans: () -> Unit = {},
     adSlot: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -131,10 +132,9 @@ fun HomeScreen(
     var heroShareItem by remember { mutableStateOf<CaseWithDetails?>(null) }
 
     val safeRefreshAll = rememberDebouncedClick(windowMs = 700L, onClick = onRefreshAll)
-    val safeOpenSettings = rememberDebouncedClick(onClick = onOpenSettings)
-    val safeOpenVisitingCard = rememberDebouncedClick(onClick = onOpenVisitingCard)
     val safeOpenCauseList = rememberDebouncedClick(onClick = onOpenCauseList)
     val safeOpenChamber = rememberDebouncedClick(onClick = onOpenChamber)
+    val safeOpenPlans = rememberDebouncedClick(onClick = onOpenPlans)
     val safeToggleLanguage = rememberDebouncedClick(windowMs = 300L, onClick = onToggleLanguage)
 
     val hasSampleCases = remember(summary.allCases) {
@@ -170,7 +170,7 @@ fun HomeScreen(
                         else -> "Adv. $raw"
                     }
                 }
-                Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -191,8 +191,8 @@ fun HomeScreen(
                                 text = lawyerHeaderTitle,
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 21.sp,
-                                    lineHeight = 25.sp,
+                                    fontSize = 20.sp,
+                                    lineHeight = 24.sp,
                                     letterSpacing = (-0.3).sp,
                                 ),
                                 color = Color.White,
@@ -202,49 +202,66 @@ fun HomeScreen(
                                 modifier = Modifier.weight(1f, fill = false),
                             )
                         }
-                        if (planBadgeLabel.isNotBlank() && !planBadgeLabel.equals("FREE", ignoreCase = true)) {
-                            val isChamberBadge = planBadgeLabel.equals("CHAMBER", ignoreCase = true)
-                            if (isChamberBadge) {
-                                Box(
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable(onClick = safeOpenChamber)
-                                        .testTag("home_chamber_badge"),
-                                    contentAlignment = Alignment.Center,
+
+                        // Always-visible plan tier badge (CHAMBER, PRO, or FREE)
+                        val badgeText = planBadgeLabel.ifBlank { "FREE" }
+                        val isChamberBadge = badgeText.equals("CHAMBER", ignoreCase = true)
+                        val isProBadge = badgeText.equals("PRO", ignoreCase = true)
+
+                        Box(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(
+                                    onClick = if (isChamberBadge) safeOpenChamber else safeOpenPlans,
+                                )
+                                .testTag("home_header_plan_badge"),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(7.dp),
+                                color = when {
+                                    isChamberBadge -> ChamberGold.copy(alpha = 0.28f)
+                                    isProBadge -> wc.accent.copy(alpha = 0.26f)
+                                    else -> Color.White.copy(alpha = 0.16f)
+                                },
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = when {
+                                        isChamberBadge -> ChamberGold
+                                        isProBadge -> wc.accent
+                                        else -> Color.White.copy(alpha = 0.5f)
+                                    },
+                                ),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.5.dp),
                                 ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = ChamberGold.copy(alpha = 0.22f),
-                                        border = BorderStroke(1.dp, ChamberGold.copy(alpha = 0.65f)),
-                                    ) {
+                                    if (isChamberBadge || isProBadge) {
                                         Text(
-                                            text = planBadgeLabel,
+                                            text = "★",
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold,
                                             ),
-                                            color = ChamberGold,
-                                            maxLines = 1,
-                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                            color = if (isChamberBadge) ChamberGold else wc.accent,
                                         )
                                     }
-                                }
-                            } else {
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = ChamberGold.copy(alpha = 0.22f),
-                                    border = BorderStroke(1.dp, ChamberGold.copy(alpha = 0.65f)),
-                                ) {
                                     Text(
-                                        text = planBadgeLabel,
+                                        text = badgeText,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.5.sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = 0.4.sp,
                                         ),
-                                        color = ChamberGold,
+                                        color = when {
+                                            isChamberBadge -> ChamberGold
+                                            isProBadge -> wc.accent
+                                            else -> Color.White
+                                        },
                                         maxLines = 1,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                                     )
                                 }
                             }
@@ -293,12 +310,6 @@ fun HomeScreen(
                         }
                     }
                     IconButton(
-                        onClick = safeOpenVisitingCard,
-                        modifier = Modifier.testTag("home_visiting_card_button"),
-                    ) {
-                        Icon(Icons.Default.Badge, contentDescription = "My ChamberBook Visiting Card", tint = wc.accent)
-                    }
-                    IconButton(
                         onClick = safeToggleLanguage,
                         modifier = Modifier.testTag("toggle_language_button"),
                     ) {
@@ -309,12 +320,6 @@ fun HomeScreen(
                         modifier = Modifier.testTag("refresh_all_button"),
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh all pending cases", tint = Color.White)
-                    }
-                    IconButton(
-                        onClick = safeOpenSettings,
-                        modifier = Modifier.testTag("settings_button"),
-                    ) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White)
                     }
                 }
             }
